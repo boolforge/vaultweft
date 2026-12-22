@@ -29,3 +29,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 The upstream `keepass` crate itself is a separate pinned dependency; its license and source metadata are recorded in `Cargo.lock` and the package manifest.
+
+
+## Vendored keepass-rs 0.18.9
+
+The source in vendor/keepass is based on sseemayer/keepass-rs v0.18.9,
+upstream commit 4abbda8b4c2610695b421f5101098000c1fd349f. It is licensed under
+MIT; the complete upstream license is retained at vendor/keepass/LICENSE.
+Vaultweft replaces the unmaintained chrono date/time dependency with time while
+retaining the upstream KDBX parser and writer implementation.

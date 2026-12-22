@@ -8,7 +8,7 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs, clippy::unwrap_used, clippy::expect_used)]
 
-use chrono::NaiveDate;
+use time::macros::datetime;
 use keepass::{
     DatabaseKey,
     config::{DatabaseConfig, KdfConfig},
@@ -42,11 +42,8 @@ fn save_then_open(db: &Database) -> Database {
     .expect("open")
 }
 
-fn fixed_time() -> chrono::NaiveDateTime {
-    NaiveDate::from_ymd_opt(2024, 6, 15)
-        .unwrap()
-        .and_hms_opt(12, 30, 45)
-        .unwrap()
+fn fixed_time() -> time::PrimitiveDateTime {
+    datetime!(2024-06-15 12:30:45)
 }
 
 /// Build a database touching every public KDBX 4.1 field we can reach.

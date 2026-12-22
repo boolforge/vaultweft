@@ -6,13 +6,13 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-keepass = { version = "=0.18.9", default-features = false }
+keepass = { path = "../../vendor/keepass", default-features = false }
 
 [dev-dependencies]
 # Enable the upstream writer only in tests; production builds remain read-only.
-keepass = { version = "=0.18.9", default-features = false, features = ["save_kdbx4"] }
-chrono = "=0.4.46"
-uuid = "=1.18.1"
+keepass = { path = "../../vendor/keepass", default-features = false, features = ["save_kdbx4"] }
+time = { version = "=0.3.55", default-features = false, features = ["std", "formatting", "parsing", "macros", "serde"] }
+uuid = "=1.29.3"
 argon2 = { package = "rust-argon2", version = "=3.0.0" }
 
 [lints]
