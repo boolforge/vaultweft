@@ -2,6 +2,8 @@ name: KDBX interoperability
 
 on:
   push:
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
 
