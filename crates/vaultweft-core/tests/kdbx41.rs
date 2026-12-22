@@ -6,6 +6,7 @@ use keepass::{DatabaseKey, config::DatabaseVersion, db::Database};
 use vaultweft_core::parse_database;
 
 const FIXTURE: &[u8] = include_bytes!("fixtures/test_db_kdbx41_features.kdbx");
+const KDBX3_FIXTURE: &[u8] = include_bytes!("fixtures/test_db_with_password.kdbx");
 const PASSWORD: &str = "demopass";
 
 fn fixture_key() -> DatabaseKey {
@@ -123,4 +124,11 @@ fn keepassxc_cli_opens_vaultweft_written_kdbx41() {
         !String::from_utf8_lossy(&result.stdout).trim().is_empty(),
         "KeePassXC opened the file but listed no entries"
     );
+}
+
+#[test]
+fn opens_real_kdbx3_fixture_through_resource_preflight() {
+    let db = parse_database(KDBX3_FIXTURE, fixture_key()).expect("open KDBX 3.1 fixture");
+    assert_eq!(db.config.version, DatabaseVersion::KDB3(1));
+    assert_eq!(db.root().name, "sample");
 }
