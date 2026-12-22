@@ -5,10 +5,11 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A push to a PR branch triggers both push and pull_request events. Use the
-# source branch as the shared key so only one run for that branch stays active.
+# For a PR branch, head_ref is the source branch name. For a normal push,
+# ref_name is the same branch-name form. This makes push and pull_request
+# events share one concurrency group without coupling unrelated branches.
 concurrency:
-  group: rust-${{ github.event.pull_request.head.ref || github.ref }}
+  group: rust-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
