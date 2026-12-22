@@ -142,7 +142,9 @@ mod tests {
         let result = parse_database_from_reader(input, DatabaseKey::new(), &policy);
         assert!(matches!(
             result,
-            Err(VaultOpenError::Policy(KdbxPolicyError::InputTooLarge { .. }))
+            Err(VaultOpenError::Policy(
+                KdbxPolicyError::InputTooLarge { .. }
+            ))
         ));
     }
 
