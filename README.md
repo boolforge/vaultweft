@@ -30,6 +30,7 @@ See:
 - [Dependency evaluation: KDBX, UniFFI and YubiKey](docs/research/dependency-evaluation.md)
 - [Android hardware integration spike](docs/research/android-hardware-spike.md)
 - [KDBX engine reuse comparison](docs/research/kdbx-engine-comparison.md)
+- [YubiKey and hardware-key ecosystem audit](docs/research/yubikey-ecosystem-audit.md)
 
 ## Development
 
