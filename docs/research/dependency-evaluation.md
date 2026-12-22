@@ -87,7 +87,7 @@ Do not merge a dependency or mark a feature implemented if any of these are true
 ## Sources
 
 - UniFFI user guide: https://mozilla.github.io/uniffi-rs/next/
-- UniFFI Kotlin integration documentation: https://mozilla.github.io/uniffi-rs/latest/kotlin/gradle.html
+- UniFFI Kotlin integration documentation: https://mozilla.github.io/uniffi-rs/next/kotlin/gradle.html
 - keepass-rs crate documentation (0.18.9): https://docs.rs/keepass/0.18.9/keepass/
 - keepass-rs source repository: https://github.com/sseemayer/keepass-rs
 - Rust yubikit crate documentation (1.0.0-beta.1): https://docs.rs/yubikit/1.0.0-beta.1/yubikit/
