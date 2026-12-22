@@ -95,9 +95,8 @@ impl Serialize for Timestamp {
     {
         match self.mode {
             TimestampMode::Iso8601 => {
-                let format =
-                    format_description::parse_borrowed::<1>(ISO8601_FORMAT)
-                        .map_err(serde::ser::Error::custom)?;
+                let format = format_description::parse_borrowed::<1>(ISO8601_FORMAT)
+                    .map_err(serde::ser::Error::custom)?;
                 let value = self
                     .time
                     .format(&format)
@@ -122,11 +121,10 @@ mod tests {
     struct Test<T>(T);
 
     fn parse_datetime(value: &str) -> PrimitiveDateTime {
-        let format =
-            format_description::parse_borrowed::<1>(
-                "[year]-[month]-[day]T[hour]:[minute]:[second]",
-            )
-            .unwrap();
+        let format = format_description::parse_borrowed::<1>(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]",
+        )
+        .unwrap();
         PrimitiveDateTime::parse(value, &format).unwrap()
     }
 
