@@ -3,7 +3,11 @@ name: KDBX engine compatibility probe
 on:
   push:
     branches:
-      - "ci/manual-kdbx-engine-compat-probe"
+      - main
+    paths:
+      - ".github/workflows/kdbx-engine-probe.yml"
+      - "scripts/probe-kdbx-engine.sh"
+      - "docs/research/kdbx-engine-comparison.md"
   pull_request:
     paths:
       - ".github/workflows/kdbx-engine-probe.yml"
