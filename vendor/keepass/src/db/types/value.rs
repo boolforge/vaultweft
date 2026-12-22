@@ -15,6 +15,15 @@ pub enum Value<T: Zeroize> {
     Protected(SecretBox<T>),
 }
 
+impl<T: Zeroize> Drop for Value<T> {
+    fn drop(&mut self) {
+        if let Value::Unprotected(data) = self {
+            data.zeroize();
+        }
+        // Protected values are held by secrecy::SecretBox, which zeroizes on drop.
+    }
+}
+
 impl<T: Zeroize + Display> std::fmt::Display for Value<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

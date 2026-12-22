@@ -104,6 +104,10 @@ pub struct Meta {
     )]
     master_key_change_force: Option<isize>,
 
+    /// Whether the master key must be changed the next time the database is opened.
+    #[serde(default, with = "cs_opt_bool", skip_serializing_if = "Option::is_none")]
+    master_key_change_force_once: Option<bool>,
+
     #[serde(default, skip_serializing_if = "Option::is_none")]
     memory_protection: Option<MemoryProtection>,
 
@@ -201,6 +205,7 @@ impl From<Meta> for crate::db::Meta {
             master_key_changed: val.master_key_changed.map(|t| t.time),
             master_key_change_rec: val.master_key_change_rec,
             master_key_change_force: val.master_key_change_force,
+            master_key_change_force_once: val.master_key_change_force_once,
             memory_protection: val.memory_protection.map(|mp| mp.into()),
             recyclebin_enabled: val.recycle_bin_enabled,
             recyclebin_uuid: val.recycle_bin_uuid.map(|u| u.0),
@@ -239,6 +244,7 @@ impl From<crate::db::Meta> for Meta {
             master_key_changed: db.master_key_changed.as_ref().map(|t| (*t).into()),
             master_key_change_rec: db.master_key_change_rec,
             master_key_change_force: db.master_key_change_force,
+            master_key_change_force_once: db.master_key_change_force_once,
             memory_protection: db.memory_protection.as_ref().map(|mp| mp.clone().into()),
             custom_icons: None, // Handled separately
             recycle_bin_enabled: db.recyclebin_enabled,
@@ -1030,5 +1036,49 @@ mod tests {
             cd.items[1].last_modification_time.as_ref().unwrap().time,
             parse_datetime("2023-10-05T12:34:56")
         );
+    }
+
+    #[test]
+    fn master_key_change_force_once_is_distinct_and_roundtrips() {
+        for (literal, expected) in [
+            ("True", true),
+            ("true", true),
+            ("1", true),
+            ("False", false),
+            ("false", false),
+            ("0", false),
+        ] {
+            let xml = format!(
+                "<Meta><MasterKeyChangeForce>30</MasterKeyChangeForce>\
+                 <MasterKeyChangeForceOnce>{literal}</MasterKeyChangeForceOnce></Meta>"
+            );
+            let parsed: Meta = quick_xml::de::from_str(&xml).unwrap();
+
+            assert_eq!(parsed.master_key_change_force, Some(30));
+            assert_eq!(parsed.master_key_change_force_once, Some(expected));
+
+            let db_meta: crate::db::Meta = parsed.into();
+            assert_eq!(db_meta.master_key_change_force, Some(30));
+            assert_eq!(db_meta.master_key_change_force_once, Some(expected));
+
+            #[cfg(feature = "save_kdbx4")]
+            {
+                let serialized_meta: Meta = db_meta.into();
+                let serialized = quick_xml::se::to_string(&serialized_meta).unwrap();
+                assert!(serialized.contains("<MasterKeyChangeForce>30</MasterKeyChangeForce>"));
+                assert!(serialized.contains(if expected {
+                    "<MasterKeyChangeForceOnce>True</MasterKeyChangeForceOnce>"
+                } else {
+                    "<MasterKeyChangeForceOnce>False</MasterKeyChangeForceOnce>"
+                }));
+
+                let reparsed: Meta = quick_xml::de::from_str(&serialized).unwrap();
+                assert_eq!(reparsed.master_key_change_force, Some(30));
+                assert_eq!(reparsed.master_key_change_force_once, Some(expected));
+            }
+        }
+
+        let absent: Meta = quick_xml::de::from_str("<Meta></Meta>").unwrap();
+        assert_eq!(absent.master_key_change_force_once, None);
     }
 }

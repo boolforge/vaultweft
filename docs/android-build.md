@@ -1,29 +1,41 @@
-# Android build and platform policy
+# Android native bridge build
 
-## Verified toolchain
+The Android Gradle build owns the native preparation step. Before preBuild, it
+runs scripts/build-android-native.sh, which:
 
-| Component | Pinned version |
-|---|---:|
-| Android Gradle Plugin | 9.4.1 |
-| Gradle wrapper | 9.8.1 |
-| Kotlin Gradle Plugin | 2.5.0 |
-| Compose compiler plugin | 2.5.0 |
-| Compose BOM | 2026.06.01 |
-| Activity Compose | 1.13.0 |
-| JDK | 17 |
-| Compile / target SDK | 36 |
-| Minimum SDK | 26 |
+1. Builds the host vaultweft_core cdylib and generates Kotlin bindings with the
+   pinned UniFFI 0.33.0 CLI. Binding generation uses the host library; an
+   Android ELF cannot be loaded by the host-side bindgen process.
+2. Builds arm64-v8a and x86_64 shared libraries with cargo-ndk 4.1.2
+   and Android API 26 as the minimum.
+3. Places generated Kotlin and native libraries under Gradle's build directory.
+   They are not checked into source control.
 
-The wrapper distribution is SHA-256 pinned in gradle/wrapper/gradle-wrapper.properties. GitHub Actions installs the Android 36 platform and Build Tools 36.0.0, runs unit tests and assembles a debug APK.
+Gradle compiles generated bindings and packages the two ABIs. JNA 5.19.1 is
+included as an Android AAR, as required by UniFFI's Kotlin runtime.
 
-AGP 9.4's new DSL is temporarily disabled with android.newDsl=false because Kotlin Gradle Plugin 2.5.0 still uses the legacy Android extension. AGP built-in Kotlin is disabled so the explicitly pinned Kotlin and Compose compiler plugins own the Kotlin toolchain. Remove these compatibility flags only after the Kotlin plugin supports the new AGP DSL.
+## Local prerequisites
 
-Compose 1.12 requires Android API 37. The app deliberately uses the stable Compose 1.11 line through BOM 2026.06.01 and stable SDK 36 rather than requiring an Android preview SDK.
+- JDK 17
+- Android SDK platform 36 and Android NDK 27.2.12479018 (or another installed
+  NDK selected through ANDROID_NDK_HOME)
+- Rust stable with rustup
+- Network access on the first build so the pinned cargo tools and dependencies
+  can be installed/downloaded
 
-## Security boundary
+Run:
 
-- The manifest contains no INTERNET, ACCESS_NETWORK_STATE, or broad storage permission.
-- Documents are selected through ActivityResultContracts.OpenDocument (SAF).
-- The current shell queries only display name and size. It does not read file bytes, derive keys, decrypt, or save a database.
-- No persistable URI grant is retained until a durable, revocable URI-storage design exists.
-- The Rust KDBX engine is not yet loaded by the Android app; UniFFI and ABI packaging remain Gate 1 work.
+    ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+The Gradle task installs the pinned cargo tools if missing. It never writes
+generated bindings or native binaries into tracked source directories.
+
+## Runtime boundary
+
+Compose now invokes the generated API: it opens a selected SAF database and
+optional key file, performs bounded reads and parsing off the main thread,
+lists entry metadata, reveals passwords only on request, and releases the Rust
+session on lock. Android instrumentation tests now open KDBX 3 and 4.1 fixture assets through
+UniFFI and verify incorrect-password rejection; the emulator CI run for this
+revision is pending. Provider-backed SAF end-to-end tests, inactivity handling
+and real-device KDBX verification remain open.

@@ -45,6 +45,9 @@ pub struct Meta {
     /// Number of days until a change of the master key is forced. -1 means never.
     pub master_key_change_force: Option<isize>,
 
+    /// Whether the master key must be changed the next time the database is opened.
+    pub master_key_change_force_once: Option<bool>,
+
     /// memory protection settings
     pub memory_protection: Option<MemoryProtection>,
 

@@ -112,6 +112,23 @@ mod bounded_decompression_tests {
     }
 
     #[test]
+    fn gzip_compression_bomb_is_rejected_at_output_budget() {
+        use flate2::{write::GzEncoder, Compression as GzipLevel};
+        use std::io::Write;
+
+        let mut encoder = GzEncoder::new(Vec::new(), GzipLevel::default());
+        encoder
+            .write_all(&vec![0_u8; 1024 * 1024])
+            .expect("test payload should compress");
+        let compressed = encoder.finish().expect("gzip stream should finish");
+
+        let error = GZipCompression
+            .decompress_with_limit(&compressed, 64 * 1024)
+            .expect_err("highly compressible payload must not exceed the output budget");
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    }
+
+    #[test]
     fn uncompressed_payload_is_checked_before_copying() {
         assert!(NoCompression.decompress_with_limit(b"1234", 4).is_ok());
         let error = NoCompression
