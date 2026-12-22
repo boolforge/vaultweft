@@ -1,6 +1,9 @@
 name: KDBX engine compatibility probe
 
 on:
+  push:
+    branches:
+      - "spike/kdbx-engine-ci-probe"
   pull_request:
     paths:
       - ".github/workflows/kdbx-engine-probe.yml"
