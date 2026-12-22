@@ -33,6 +33,7 @@ See:
 - [YubiKey and hardware-key ecosystem audit](docs/research/yubikey-ecosystem-audit.md)
 - [Security-key protocols and RustCrypto assessment](docs/research/security-key-and-crypto-ecosystem.md)
 - [Bounded multi-agent engineering workflow](docs/engineering/bounded-multi-agent-workflow.md)
+- [Bounded recurring maintenance and repair loop](docs/engineering/bounded-maintenance-loop.md)
 
 ## Development
 
