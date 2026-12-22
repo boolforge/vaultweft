@@ -239,7 +239,7 @@ times = r'''use time::{Date, OffsetDateTime, PrimitiveDateTime, Time};
 ///
 /// KeePass stores no timezone information or sub-second precision, so times
 /// are represented as second-precision UTC-naive values.
-#[derive(Debug, Default, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 #[cfg_attr(feature = "serialization", derive(serde::Serialize))]
 pub struct Times {
@@ -268,6 +268,20 @@ fn now_timestamp() -> i64 {
 fn now_timestamp() -> i64 {
     let milliseconds = js_sys::Date::now();
     (milliseconds / 1000.0) as i64
+}
+
+impl Default for Times {
+    fn default() -> Self {
+        Self {
+            creation: None,
+            last_modification: None,
+            last_access: None,
+            expiry: PrimitiveDateTime::new(Date::UNIX_EPOCH, Time::MIDNIGHT),
+            location_changed: None,
+            expires: None,
+            usage_count: None,
+        }
+    }
 }
 
 impl Times {
