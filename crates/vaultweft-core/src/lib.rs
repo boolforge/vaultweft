@@ -42,10 +42,7 @@ impl std::error::Error for VaultOpenError {
 ///
 /// The default policy caps input size at 512 MiB, Argon2 memory at 512 MiB,
 /// Argon2 iterations at 10, parallelism at 8, and AES-KDF rounds at 50 million.
-pub fn parse_database(
-    bytes: &[u8],
-    key: DatabaseKey,
-) -> Result<keepass::Database, VaultOpenError> {
+pub fn parse_database(bytes: &[u8], key: DatabaseKey) -> Result<keepass::Database, VaultOpenError> {
     parse_database_with_policy(bytes, key, &KdbxResourcePolicy::default())
 }
 
