@@ -437,10 +437,24 @@ private fun VaultweftApp() {
                                                                 val secret = withContext(Dispatchers.IO) {
                                                                     readEntryPassword(vault, entry.id)
                                                                 }
-                                                                revealedEntryId = entry.id
-                                                                revealedPassword = secret
+                                                                // Do not repopulate secret UI state if the Activity was
+                                                                // backgrounded or the vault was locked during native I/O.
+                                                                if (
+                                                                    lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true &&
+                                                                    session === vault
+                                                                ) {
+                                                                    revealedEntryId = entry.id
+                                                                    revealedPassword = secret
+                                                                }
+                                                            } catch (cancelled: CancellationException) {
+                                                                throw cancelled
                                                             } catch (failure: Exception) {
-                                                                errorMessage = "No se pudo recuperar el secreto de esta entrada."
+                                                                if (
+                                                                    lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true &&
+                                                                    session === vault
+                                                                ) {
+                                                                    errorMessage = "No se pudo recuperar el secreto de esta entrada."
+                                                                }
                                                             } finally {
                                                                 revealingEntryId = null
                                                             }
