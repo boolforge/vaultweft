@@ -65,7 +65,8 @@ impl<'de> Deserialize<'de> for Timestamp {
             return Ok(Timestamp::new_base64(get_epoch_baseline()));
         }
 
-        let format = format_description::parse(ISO8601_FORMAT).map_err(serde::de::Error::custom)?;
+        let format = format_description::parse_borrowed::<1>(ISO8601_FORMAT)
+            .map_err(serde::de::Error::custom)?;
         match PrimitiveDateTime::parse(&value, &format) {
             Ok(timestamp) => Ok(Timestamp::new_iso8601(timestamp)),
             Err(_) => {
@@ -94,8 +95,8 @@ impl Serialize for Timestamp {
     {
         match self.mode {
             TimestampMode::Iso8601 => {
-                let format =
-                    format_description::parse(ISO8601_FORMAT).map_err(serde::ser::Error::custom)?;
+                let format = format_description::parse_borrowed::<1>(ISO8601_FORMAT)
+                    .map_err(serde::ser::Error::custom)?;
                 let value = self
                     .time
                     .format(&format)
@@ -120,8 +121,10 @@ mod tests {
     struct Test<T>(T);
 
     fn parse_datetime(value: &str) -> PrimitiveDateTime {
-        let format =
-            format_description::parse("[year]-[month]-[day]T[hour]:[minute]:[second]").unwrap();
+        let format = format_description::parse_borrowed::<1>(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]",
+        )
+        .unwrap();
         PrimitiveDateTime::parse(value, &format).unwrap()
     }
 
