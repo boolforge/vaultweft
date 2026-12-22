@@ -17,8 +17,8 @@ android {
     }
 
     sourceSets.getByName("main") {
-        java.srcDir(layout.buildDirectory.dir("generated/source/uniffi"))
-        jniLibs.srcDir(layout.buildDirectory.dir("generated/jniLibs"))
+        java.srcDir(file("$buildDir/generated/source/uniffi"))
+        jniLibs.srcDir(file("$buildDir/generated/jniLibs"))
     }
 
     buildFeatures {

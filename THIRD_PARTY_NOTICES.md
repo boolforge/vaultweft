@@ -38,3 +38,11 @@ upstream commit 4abbda8b4c2610695b421f5101098000c1fd349f. It is licensed under
 MIT; the complete upstream license is retained at vendor/keepass/LICENSE.
 Vaultweft replaces the unmaintained chrono date/time dependency with time while
 retaining the upstream KDBX parser and writer implementation.
+
+
+## UniFFI 0.33.0
+
+The Rust-to-Kotlin FFI implementation uses Mozilla UniFFI 0.33.0 and its
+associated crates. These crates are licensed under the Mozilla Public License
+2.0 (MPL-2.0). The license is explicitly allowed in `deny.toml`; its text is
+available at https://www.mozilla.org/MPL/2.0/.
