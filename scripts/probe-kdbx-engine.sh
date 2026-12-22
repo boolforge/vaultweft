@@ -4,7 +4,7 @@ set -euo pipefail
 
 rustup toolchain install 1.89.0 --profile minimal
 rustup target add --toolchain 1.89.0 aarch64-linux-android
-rustup target add stable aarch64-linux-android
+rustup target add --toolchain stable aarch64-linux-android
 
 probe_root="$(mktemp -d)"
 trap 'rm -rf "$probe_root"' EXIT
