@@ -1,0 +1,36 @@
+name: KDBX interoperability
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kdbx-interop-${{ github.event_name }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  keepassxc:
+    name: Verify writer output with KeePassXC
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install KeePassXC CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes keepassxc
+          keepassxc-cli --version
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Add Android ARM64 Rust target
+        run: rustup target add aarch64-linux-android
+      - name: Check production core for Android ARM64
+        run: cargo check -p vaultweft-core --target aarch64-linux-android --locked
+      - name: Run independent KDBX 4.1 interoperability test
+        env:
+          VAULTWEFT_REQUIRE_KEEPASSXC: "1"
+        run: cargo test -p vaultweft-core --test kdbx41 --locked

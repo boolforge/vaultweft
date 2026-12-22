@@ -9,15 +9,19 @@ ignore = []
 multiple-versions = "deny"
 wildcards = "deny"
 highlight = "all"
+# Exact duplicate versions retained only where upstream constraints are incompatible.
+# base64 0.22.1 is required by rust-argon2; keepass uses base64 0.23.1.
+# syn 2.0.119 is used by zeroize/windows macros while serde uses syn 3.
+skip = [
+    { crate = "base64@0.22.1", reason = "rust-argon2 3.0.0 requires base64 0.22; keepass uses 0.23" },
+    { crate = "syn@2.0.119", reason = "proc-macro ecosystem dependencies currently require syn 2 and syn 3" },
+]
 
 [licenses]
 confidence-threshold = 0.93
 allow = [
     "AGPL-3.0-or-later",
     "Apache-2.0",
-    "BSD-2-Clause",
-    "BSD-3-Clause",
-    "ISC",
     "MIT",
     "Unicode-3.0",
     "Zlib",

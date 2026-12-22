@@ -23,7 +23,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install Rust
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-      - name: Install pinned cargo-deny
-        run: cargo install --locked cargo-deny --version 0.19.9
+      - name: Install pinned cargo-deny release binary
+        run: |
+          archive=/tmp/cargo-deny-0.19.9-x86_64-unknown-linux-musl.tar.gz
+          curl --fail --location --retry 3 \
+            https://github.com/EmbarkStudios/cargo-deny/releases/download/0.19.9/cargo-deny-0.19.9-x86_64-unknown-linux-musl.tar.gz \
+            --output "$archive"
+          echo "f1f8eedc2a3ac297c540873f93785d4104b102c0079506b2a6b3221b7ec956af  $archive" | sha256sum --check
+          mkdir -p /tmp/cargo-deny-extract "$HOME/.cargo/bin"
+          tar -xzf "$archive" -C /tmp/cargo-deny-extract
+          binary="$(find /tmp/cargo-deny-extract -type f -name cargo-deny -print -quit)"
+          test -n "$binary"
+          install -m 0755 "$binary" "$HOME/.cargo/bin/cargo-deny"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          cargo-deny --version
       - name: Check dependency policy
         run: cargo deny check
