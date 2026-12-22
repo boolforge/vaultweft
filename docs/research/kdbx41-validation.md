@@ -36,7 +36,9 @@ The fixture's writer-compatibility regression tests exist because a self-round-t
 
 ## Parser resource policy
 
-Vaultweft now preflights KDBX 4.x outer-header KDF parameters before calling the upstream parser. The default policy caps input size at 512 MiB, Argon2 memory at 512 MiB, iterations at 10, parallelism at 8, and AES-KDF rounds at 50 million. Applications can pass an explicit policy for a deliberate alternative budget.
+Vaultweft now preflights KDBX 3 and 4 outer-header KDF parameters before calling the upstream parser. KDBX 3 AES-KDF transform rounds and KDBX 4 AES-KDF / Argon2 parameters are capped. The default policy caps input size at 512 MiB, Argon2 memory at 512 MiB, iterations at 10, parallelism at 8, and AES-KDF rounds at 50 million. Applications can pass an explicit policy for a deliberate alternative budget.
+
+For SAF and other streams, `parse_database_from_reader` reads at most the configured input limit plus one byte before rejecting an oversized file. The slice-based API can only check the limit after its caller has already allocated the input buffer.
 
 This closes the pre-authentication KDF-cost gap for the supported built-in KDFs, but it does not yet bound decompressed GZip output or the upstream HMAC block-stream aggregation. Those remaining upstream allocation paths are tracked in [issue #15](https://github.com/boolforge/vaultweft/issues/15) and remain a production-readiness blocker.
 
