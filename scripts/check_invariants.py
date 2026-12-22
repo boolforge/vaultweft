@@ -30,7 +30,7 @@ def inspect_dependency_table(manifest: Path, label: str, table: object) -> None:
         return
     for name, spec in table.items():
         version = dependency_version(spec)
-        if version and (version.strip() == "*" or re.search(r"(^|[ ,])\*($|[ ,])", version)):
+        if version and (version.strip() == "*" or re.search(r"(^|[.=, ])\*($|[ ,])", version)):
             fail(f"{manifest.relative_to(ROOT)}: wildcard version for {label}.{name}: {version!r}")
 
 
@@ -48,11 +48,13 @@ def inspect_manifest(manifest: Path) -> None:
     if isinstance(workspace, dict):
         inspect_dependency_table(manifest, "workspace.dependencies", workspace.get("dependencies"))
 
-    for target_name, target_data in data.items():
-        if not str(target_name).startswith("target.") or not isinstance(target_data, dict):
-            continue
-        for section in ("dependencies", "dev-dependencies", "build-dependencies"):
-            inspect_dependency_table(manifest, f"{target_name}.{section}", target_data.get(section))
+    targets = data.get("target")
+    if isinstance(targets, dict):
+        for target_name, target_data in targets.items():
+            if not isinstance(target_data, dict):
+                continue
+            for section in ("dependencies", "dev-dependencies", "build-dependencies"):
+                inspect_dependency_table(manifest, f"target.{target_name}.{section}", target_data.get(section))
 
 
 def inspect_workflow(path: Path) -> None:
