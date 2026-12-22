@@ -94,3 +94,29 @@ At every stage, pin exact versions in `Cargo.toml`/`Cargo.lock`, run upstream an
 - `keepassxcr` crate: https://crates.io/crates/keepassxcr
 
 **Evidence boundary:** documentation establishes advertised scope only. No candidate has been integrated, audited, or proven compatible with Vaultweft's complete requirements. The `keepass-rs` docs.rs crate's source provenance remains unresolved and is a blocker, not an administrative detail. The correct next action is to resolve that exact crate before adding it; the similar `keepass` crate is not a substitute under the same name.
+
+
+### Android implementation reference audit: aivanovski/keepassvault
+
+The Android reference project provides a concrete integration example, but its wrapper should **not** be imported wholesale:
+
+- Repository license metadata identifies the project as Apache-2.0. Its local Rust package is `keepass-rs` 0.1.0 with `publish = false`; its library target is named `keepass_rs` and emits both `cdylib` and `rlib`.
+- Its manifest pins `keepass = 0.13.19` with `save_kdbx4`, plus `jni`, `prost`, `chrono`, `uuid`, `log`, and `rust-argon2`. This is evidence of a working design direction, not evidence that every dependency is needed or suitable for Vaultweft.
+- Its Android build script targets `arm64-v8a` (plus armeabi-v7a and x86_64) at Android API 26; the Android library module declares minSdk 26 and compileSdk 36. No build was run by this audit.
+- Its bridge is stateless JNI and serializes the full database model through Protocol Buffers between Kotlin and Rust. That creates a large duplicated schema and additional in-memory copies. The key protobuf carries an optional plaintext password string and key bytes; the wrapper converts these into `DatabaseKey`. Vaultweft should avoid carrying plaintext credentials through a general-purpose serialized DTO and should keep the upstream KDBX model inside Rust.
+- The wrapper's `encode.rs` forcibly changes KDB, KDBX2, KDBX3, and KDBX4.0 databases to KDBX4.1 before saving. This is a compatibility policy decision, not a harmless serialization detail; it can change output format on save and must not be copied without explicit product policy and cross-application fixture tests.
+- The JNI entrypoints use `#[unsafe(no_mangle)]`. Vaultweft's workspace currently forbids unsafe code. JNI implementation details therefore cannot be copied into the core crate; a safe UniFFI boundary is the preferred direction, with any unavoidable FFI unsafe code isolated to a tiny reviewed boundary crate.
+- The source uses a custom protobuf schema for the entire database. That may be acceptable for its existing application architecture, but it is unnecessary if Vaultweft keeps `keepass::Database` and related model types on the Rust side and exposes only narrow operations and immutable view DTOs.
+
+**Decision:** use this project as an Android build and JNI integration reference only. Reuse the published `keepass` crate directly after the MSRV/dependency/fixture gate; do not adopt the local unpublished `keepass_rs` wrapper or its protobuf schema. The wrapper's error mapping, secret lifetime, full database serialization, and forced KDBX4.1 conversion require a separate security/compatibility audit before any code reuse.
+
+Source files inspected at commit `a65b892defd64a6be5622682f6a5dd3361d185f7`:
+- https://github.com/aivanovski/keepassvault/blob/a65b892defd64a6be5622682f6a5dd3361d185f7/keepass-rs/Cargo.toml
+- https://github.com/aivanovski/keepassvault/blob/a65b892defd64a6be5622682f6a5dd3361d185f7/keepass-rs/src/lib.rs
+- https://github.com/aivanovski/keepassvault/blob/a65b892defd64a6be5622682f6a5dd3361d185f7/keepass-rs/src/converter.rs
+- https://github.com/aivanovski/keepassvault/blob/a65b892defd64a6be5622682f6a5dd3361d185f7/keepass-rs/src/encode.rs
+- https://github.com/aivanovski/keepassvault/blob/a65b892defd64a6be5622682f6a5dd3361d185f7/keepass-rs/proto/keepassvault/v1/database.proto
+- https://github.com/aivanovski/keepassvault/blob/a65b892defd64a6be5622682f6a5dd3361d185f7/keepass-rs-android/build-native-libraries.sh
+- https://github.com/aivanovski/keepassvault/blob/a65b892defd64a6be5622682f6a5dd3361d185f7/keepass-rs-android/build.gradle.kts
+
+**Audit boundary:** source-level spot inspection only. No complete source audit, dependency advisory scan, license-text review, test run, build, Android runtime validation, or interoperability test was performed on the reference project.
