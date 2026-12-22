@@ -6,6 +6,10 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+keepass = { version = "=0.18.9", default-features = false }
+
+[dev-dependencies]
+# Enable the upstream writer only in tests; production builds remain read-only.
 keepass = { version = "=0.18.9", default-features = false, features = ["save_kdbx4"] }
 
 [lints]
