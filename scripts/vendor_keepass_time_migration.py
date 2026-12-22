@@ -234,7 +234,7 @@ mod tests {
 '''
 (VENDOR / "src/format/xml_db/timestamp.rs").write_text(timestamp)
 
-times = r'''use time::{Date, OffsetDateTime, PrimitiveDateTime, Time};
+times = r'''use time::{OffsetDateTime, PrimitiveDateTime, Time, macros::datetime};
 
 /// Timestamps for a Group or Entry.
 ///
@@ -277,7 +277,7 @@ impl Default for Times {
             creation: None,
             last_modification: None,
             last_access: None,
-            expiry: PrimitiveDateTime::new(Date::UNIX_EPOCH, Time::MIDNIGHT),
+            expiry: datetime!(1970-01-01 00:00),
             location_changed: None,
             expires: None,
             usage_count: None,
@@ -298,7 +298,7 @@ impl Times {
 
     /// Returns 1970-01-01 00:00:00 UTC.
     pub fn epoch() -> PrimitiveDateTime {
-        PrimitiveDateTime::new(Date::UNIX_EPOCH, Time::MIDNIGHT)
+        datetime!(1970-01-01 00:00)
     }
 
     /// Creates a new Times instance with current timestamps and default counters.
