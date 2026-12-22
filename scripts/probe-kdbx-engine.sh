@@ -2,13 +2,19 @@
 # Isolated, non-production build probe for upstream KeePass engine releases.
 set -euo pipefail
 
+rustup toolchain install 1.85.1 --profile minimal
+rustup target add --toolchain 1.85.1 aarch64-linux-android
 rustup target add aarch64-linux-android
+
 probe_root="$(mktemp -d)"
 trap 'rm -rf "$probe_root"' EXIT
 
-for version in 0.13.20 0.18.9; do
-  probe_dir="$probe_root/keepass-$version"
+run_probe() {
+  local version="$1"
+  local toolchain="$2"
+  local probe_dir="$probe_root/keepass-$version"
   mkdir -p "$probe_dir/src"
+
   cat > "$probe_dir/Cargo.toml" <<EOF
 [package]
 name = "vaultweft-keepass-probe"
@@ -42,10 +48,14 @@ mod tests {
     }
 }
 EOF
-  echo "=== keepass $version: generate isolated lockfile ==="
-  cargo generate-lockfile --manifest-path "$probe_dir/Cargo.toml"
+
+  echo "=== keepass $version using Rust $toolchain: generate isolated lockfile ==="
+  rustup run "$toolchain" cargo generate-lockfile --manifest-path "$probe_dir/Cargo.toml"
   echo "=== keepass $version: host API smoke tests ==="
-  cargo test --manifest-path "$probe_dir/Cargo.toml" --locked
+  rustup run "$toolchain" cargo test --manifest-path "$probe_dir/Cargo.toml" --locked
   echo "=== keepass $version: Android ARM64 dependency check ==="
-  cargo check --manifest-path "$probe_dir/Cargo.toml" --locked --target aarch64-linux-android
-done
+  rustup run "$toolchain" cargo check --manifest-path "$probe_dir/Cargo.toml" --locked --target aarch64-linux-android
+}
+
+run_probe 0.13.20 1.85.1
+run_probe 0.18.9 stable
