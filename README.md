@@ -29,6 +29,10 @@ See:
 - [Threat model and release gates](docs/security/threat-model.md)
 - [Dependency evaluation: KDBX, UniFFI and YubiKey](docs/research/dependency-evaluation.md)
 - [Android hardware integration spike](docs/research/android-hardware-spike.md)
+- [KDBX engine reuse comparison](docs/research/kdbx-engine-comparison.md)
+- [YubiKey and hardware-key ecosystem audit](docs/research/yubikey-ecosystem-audit.md)
+- [Security-key protocols and RustCrypto assessment](docs/research/security-key-and-crypto-ecosystem.md)
+- [Bounded multi-agent engineering workflow](docs/engineering/bounded-multi-agent-workflow.md)
 - [Bounded recurring maintenance and repair loop](docs/engineering/bounded-maintenance-loop.md)
 
 ## Development
