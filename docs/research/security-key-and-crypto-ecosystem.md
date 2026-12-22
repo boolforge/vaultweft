@@ -63,13 +63,13 @@ Source-level manifest checks at research time:
 
 | Component | Exact observed upstream manifest | Declared MSRV | Assessment |
 |---|---:|---:|---|
-| `argon2` published 0.5.3 | crates.io/docs.rs release 0.5.3 | 1.65 | Plausible Argon2id candidate compatible with current Rust 1.85 policy; pin and test exact release. |
-| `argon2` upstream branch | 0.6.0 | 1.87 | Do not use while workspace MSRV remains 1.85. |
+| `argon2` published 0.5.3 | crates.io/docs.rs release 0.5.3 | 1.65 | Plausible Argon2id candidate compatible with Rust 1.89 MSRV; pin and test exact release. |
+| `argon2` upstream branch | 0.6.0 | 1.87 | Compatible with the proposed Rust 1.89 MSRV; probe exact host and Android builds. |
 | `chacha20poly1305` upstream branch | 0.11.0 | 1.85 | Plausible AEAD candidate; verify target builds and exact crate artifact. |
 | `aes-gcm` upstream branch | 0.11.1 | 1.85 | Plausible AEAD candidate; verify target builds and exact crate artifact. |
-| `aes` upstream branch | 0.9.4 | 1.89 | Low-level block cipher only; do not use directly for application encryption and it exceeds current MSRV. |
+| `aes` upstream branch | 0.9.4 | 1.89 | Low-level block cipher only; do not use directly for application encryption and it matches the proposed Rust 1.89 MSRV floor. |
 
-Important: the RustCrypto password-hashes repository README describes the current Argon2 line (0.6.0 / Rust 1.87), but the older published 0.5.3 crate metadata explicitly declares Rust 1.65. These are different release lines. Do not copy the repository's current MSRV onto the old crate, or assume old crate metadata describes current upstream.
+MSRV decision: raise the workspace from Rust 1.85 to 1.89 to admit the current upstream KeePass source line and modern RustCrypto candidates. Keep the toolchain channel on stable for current compiler fixes; CI separately checks the declared 1.89 floor and stable. The RustCrypto password-hashes repository README describes Argon2 0.6.0 / Rust 1.87, while older published 0.5.3 metadata declares Rust 1.65. These are different release lines. Do not copy the repository's current MSRV onto the old crate, or assume old crate metadata describes current upstream.
 
 Never use low-level AES or Poly1305 building blocks directly for Vaultweft data encryption. Prefer a reviewed AEAD construction and its high-level API. Keep format-specific KDBX KDF and cipher behavior in the KDBX engine; do not replace KDBX's specified derivation with Argon2 merely because Vaultweft uses Argon2 for a separate format or future feature.
 
