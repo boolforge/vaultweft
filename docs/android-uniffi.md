@@ -77,7 +77,10 @@ password only after an explicit action, wipes the copied bytes, closes the
 Rust secret handle, and auto-hides the displayed string after 30 seconds. The
 vault can be locked explicitly or with Back, which releases the Rust session.
 
-This code still needs a successful CI build after the UI wiring, fixture-backed
-Android instrumentation tests through SAF, wrong-credential and key-file
-coverage, lifecycle/inactivity testing, and a real-device test. Gate 1 remains
-**open** until those checks pass. KDBX writing remains disabled.
+Android instrumentation tests now exercise the native bridge against real
+KDBX 3 and 4.1 fixtures and verify wrong-password rejection. The emulator CI
+run for this UI revision is pending. These tests load fixtures from test assets;
+a provider-backed end-to-end SAF test, key-file fixture coverage,
+inactivity/background locking, and a real-device test remain open. Gate 1
+remains **open** until emulator CI and device checks pass. KDBX writing remains
+disabled.

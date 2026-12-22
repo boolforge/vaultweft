@@ -35,6 +35,7 @@ generated bindings or native binaries into tracked source directories.
 Compose now invokes the generated API: it opens a selected SAF database and
 optional key file, performs bounded reads and parsing off the main thread,
 lists entry metadata, reveals passwords only on request, and releases the Rust
-session on lock. CI still needs to validate this UI revision, and fixture-backed
-SAF instrumentation, inactivity handling and real-device KDBX verification
-remain open.
+session on lock. Android instrumentation tests now open KDBX 3 and 4.1 fixture assets through
+UniFFI and verify incorrect-password rejection; the emulator CI run for this
+revision is pending. Provider-backed SAF end-to-end tests, inactivity handling
+and real-device KDBX verification remain open.
