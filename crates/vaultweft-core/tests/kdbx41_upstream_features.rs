@@ -10,12 +10,12 @@
 
 use chrono::NaiveDate;
 use keepass::{
+    DatabaseKey,
     config::{DatabaseConfig, KdfConfig},
     db::{
-        fields, AutoType, AutoTypeAssociation, Color, CustomDataItem, CustomDataValue, CustomIconId,
-        DataTransferObfuscation, Database, EntryId, GroupId, Value,
+        AutoType, AutoTypeAssociation, Color, CustomDataItem, CustomDataValue, CustomIconId,
+        DataTransferObfuscation, Database, EntryId, GroupId, Value, fields,
     },
-    DatabaseKey,
 };
 
 const PASSWORD: &str = "demopass";
@@ -35,7 +35,11 @@ fn save_then_open(db: &Database) -> Database {
     let mut buf = Vec::new();
     db.save(&mut buf, DatabaseKey::new().with_password(PASSWORD))
         .expect("save");
-    Database::open(&mut buf.as_slice(), DatabaseKey::new().with_password(PASSWORD)).expect("open")
+    Database::open(
+        &mut buf.as_slice(),
+        DatabaseKey::new().with_password(PASSWORD),
+    )
+    .expect("open")
 }
 
 fn fixed_time() -> chrono::NaiveDateTime {
@@ -67,7 +71,8 @@ fn build_kdbx41_rich_database() -> (Database, EntryId) {
         },
     );
 
-    db.deleted_objects.insert(uuid::Uuid::nil(), Some(fixed_time()));
+    db.deleted_objects
+        .insert(uuid::Uuid::nil(), Some(fixed_time()));
 
     let entry_id = {
         let mut root = db.root_mut();
@@ -199,7 +204,10 @@ fn entry_override_url_round_trips() {
     let parsed = save_then_open(&db);
     let root = parsed.root();
     let entry = root.entry(id).expect("entry survives");
-    assert_eq!(entry.override_url.as_deref(), Some("ssh://override.invalid"));
+    assert_eq!(
+        entry.override_url.as_deref(),
+        Some("ssh://override.invalid")
+    );
 }
 
 #[test]
@@ -392,7 +400,9 @@ fn custom_icon_name_and_modification_time_round_trip() {
     }
 
     let parsed = save_then_open(&db);
-    let icon = parsed.custom_icon(icon_id).expect("icon survives round-trip");
+    let icon = parsed
+        .custom_icon(icon_id)
+        .expect("icon survives round-trip");
     assert_eq!(icon.name.as_deref(), Some("my-icon"));
     assert_eq!(icon.last_modification_time, Some(fixed_time()));
 }
