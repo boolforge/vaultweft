@@ -60,6 +60,7 @@ Therefore, the initial interoperability target should be **KeePassXC-compatible 
 - Yubico documents HMAC-SHA1 as a 20-byte response to an application-supplied challenge of up to 64 bytes; short/long slot selection is part of the OTP application protocol.
 - YubiKit Android's YubiOTP module documents YubiOtpSession, Slot 2 configuration, and calculateHmacSha1. It documents USB via OtpConnection and NFC via SmartCardConnection.
 - A slot may be configured to require a physical touch. The application must represent that wait/cancel state in the UI and must not treat a timeout or missing touch as a successful response.
+- YubiKit 3.4.0 release notes say calculateHmacSha1 accepts an empty challenge and truncates inputs longer than 64 bytes. Vaultweft must validate the exact challenge length required by the selected KDBX scheme before calling the SDK; never rely on the SDK to reject oversized input. The same release notes state that session/protocol classes are not thread-safe, so serialize access to each session and do not share it across concurrent calls.
 - Do not silently configure, overwrite, or delete a YubiKey slot as part of ordinary vault creation. Slot programming is a destructive hardware operation and needs a separate explicit flow, recovery-key handling, and test-device safeguards.
 
 ## Required proof before dependency adoption
