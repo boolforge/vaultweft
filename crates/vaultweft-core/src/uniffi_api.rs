@@ -5,7 +5,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use keepass::{db::GroupRef, Database, DatabaseKey};
+use keepass::{Database, DatabaseKey, db::GroupId};
 use zeroize::Zeroize;
 
 /// Errors exposed across the foreign-language boundary.
@@ -20,6 +20,9 @@ pub enum VaultFfiError {
     /// The requested entry is not present in this vault.
     #[error("The requested entry does not exist.")]
     EntryNotFound,
+    /// A requested byte offset is outside the secret buffer.
+    #[error("The requested secret byte is outside the buffer.")]
+    SecretByteOutOfRange,
 }
 
 /// Non-secret metadata for one database entry.
@@ -39,11 +42,37 @@ pub struct EntrySummary {
 
 /// Secret bytes returned only for an explicitly requested field.
 ///
-/// The Rust-side buffer is wiped when UniFFI finishes serializing this record.
-#[derive(Debug, uniffi::Record)]
+/// The Rust-side buffer is wiped when the secret handle is dropped.
+#[derive(uniffi::Object)]
 pub struct SecretBytes {
-    /// UTF-8 bytes of the requested secret.
-    pub bytes: Vec<u8>,
+    // Keep the secret in Rust-owned memory until the handle is dropped.
+    bytes: Vec<u8>,
+}
+
+#[uniffi::export]
+impl SecretBytes {
+    /// Return the secret length without copying the secret across the FFI.
+    pub fn len(&self) -> u64 {
+        u64::try_from(self.bytes.len()).unwrap_or(u64::MAX)
+    }
+
+    /// Return whether the secret is empty.
+    pub fn is_empty(&self) -> bool {
+        self.bytes.is_empty()
+    }
+
+    /// Return one secret byte at the requested offset.
+    ///
+    /// Bytes cross the FFI as scalar values, avoiding an unzeroized temporary
+    /// Rust Vec. The Android caller must zeroize its assembled ByteArray after
+    /// use. The Rust-owned source buffer is zeroized when this handle is dropped.
+    pub fn byte_at(&self, index: u64) -> Result<u8, VaultFfiError> {
+        let offset = usize::try_from(index).map_err(|_| VaultFfiError::SecretByteOutOfRange)?;
+        self.bytes
+            .get(offset)
+            .copied()
+            .ok_or(VaultFfiError::SecretByteOutOfRange)
+    }
 }
 
 impl Drop for SecretBytes {
@@ -79,8 +108,7 @@ pub fn open_vault(
     let key = DatabaseKey::new().with_password(&password);
     password.zeroize();
 
-    let database =
-        crate::parse_database(&data, key).map_err(|_| VaultFfiError::InvalidDatabase)?;
+    let database = crate::parse_database(&data, key).map_err(|_| VaultFfiError::InvalidDatabase)?;
 
     Ok(Arc::new(VaultSession {
         database: Mutex::new(database),
@@ -118,8 +146,7 @@ pub fn open_vault_with_keyfile(
     };
     keyfile.zeroize();
 
-    let database =
-        crate::parse_database(&data, key).map_err(|_| VaultFfiError::InvalidDatabase)?;
+    let database = crate::parse_database(&data, key).map_err(|_| VaultFfiError::InvalidDatabase)?;
 
     Ok(Arc::new(VaultSession {
         database: Mutex::new(database),
@@ -134,10 +161,13 @@ impl VaultSession {
             .database
             .lock()
             .map_err(|_| VaultFfiError::SessionUnavailable)?;
-        let mut pending = vec![(database.root(), String::new())];
+        let mut pending = vec![(database.root().id(), String::new())];
         let mut summaries = Vec::new();
 
-        while let Some((group, parent_path)) = pending.pop() {
+        while let Some((group_id, parent_path)) = pending.pop() {
+            let Some(group) = database.group(group_id) else {
+                continue;
+            };
             let group_path = if parent_path.is_empty() {
                 group.name.clone()
             } else {
@@ -155,7 +185,7 @@ impl VaultSession {
             }
 
             for child in group.groups() {
-                pending.push((child, group_path.clone()));
+                pending.push((child.id(), group_path.clone()));
             }
         }
 
@@ -166,25 +196,30 @@ impl VaultSession {
     pub fn password_bytes_for_entry(
         &self,
         entry_id: String,
-    ) -> Result<SecretBytes, VaultFfiError> {
+    ) -> Result<Arc<SecretBytes>, VaultFfiError> {
         let database = self
             .database
             .lock()
             .map_err(|_| VaultFfiError::SessionUnavailable)?;
-        let mut pending: Vec<GroupRef<'_>> = vec![database.root()];
+        let mut pending: Vec<GroupId> = vec![database.root().id()];
 
-        while let Some(group) = pending.pop() {
+        while let Some(group_id) = pending.pop() {
+            let Some(group) = database.group(group_id) else {
+                continue;
+            };
             for entry in group.entries() {
                 if entry.id().uuid().to_string() == entry_id {
                     return entry
                         .get_password()
-                        .map(|password| SecretBytes {
-                            bytes: password.as_bytes().to_vec(),
+                        .map(|password| {
+                            Arc::new(SecretBytes {
+                                bytes: password.as_bytes().to_vec(),
+                            })
                         })
                         .ok_or(VaultFfiError::EntryNotFound);
                 }
             }
-            pending.extend(group.groups());
+            pending.extend(group.groups().map(|child| child.id()));
         }
 
         Err(VaultFfiError::EntryNotFound)
@@ -196,15 +231,46 @@ impl VaultSession {
             .database
             .lock()
             .map_err(|_| VaultFfiError::SessionUnavailable)?;
-        let mut pending = vec![database.root()];
+        let mut pending: Vec<GroupId> = vec![database.root().id()];
         let mut count = 0_u64;
 
-        while let Some(group) = pending.pop() {
+        while let Some(group_id) = pending.pop() {
+            let Some(group) = database.group(group_id) else {
+                continue;
+            };
             let group_count = u64::try_from(group.entries().count()).unwrap_or(u64::MAX);
             count = count.saturating_add(group_count);
-            pending.extend(group.groups());
+            pending.extend(group.groups().map(|child| child.id()));
         }
 
         Ok(count)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SecretBytes, VaultFfiError};
+
+    #[test]
+    fn secret_bytes_support_bounded_scalar_access() {
+        let secret = SecretBytes {
+            bytes: b"vault".to_vec(),
+        };
+
+        assert_eq!(secret.len(), 5);
+        assert!(!secret.is_empty());
+        assert!(matches!(secret.byte_at(1), Ok(b'a')));
+        assert!(matches!(
+            secret.byte_at(5),
+            Err(VaultFfiError::SecretByteOutOfRange)
+        ));
+    }
+
+    #[test]
+    fn empty_secret_is_reported_without_reading_a_byte() {
+        let secret = SecretBytes { bytes: Vec::new() };
+
+        assert_eq!(secret.len(), 0);
+        assert!(secret.is_empty());
     }
 }

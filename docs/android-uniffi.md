@@ -11,9 +11,12 @@ The Rust core now exposes a deliberately small UniFFI surface in
   parsing to keepass-rs.
 - `VaultSession.list_entries()` returns UUID, group path, title, username and
   URL metadata, never passwords.
-- `VaultSession.password_bytes_for_entry(id)` returns a `SecretBytes` record
-  only on explicit request. Its Rust-side buffer is wiped after UniFFI
-  serialization; the Android caller must wipe the returned `ByteArray`.
+- `VaultSession.password_bytes_for_entry(id)` returns a `SecretBytes` object
+  only on explicit request. Read `SecretBytes.len()` and then retrieve bytes
+  individually with `SecretBytes.byte_at(index)`. This avoids creating a
+  temporary Rust `Vec` that UniFFI would serialize without zeroization. The
+  Android caller must wipe its assembled `ByteArray` immediately after use;
+  the Rust-owned source buffer is zeroized when the handle is dropped.
 - `VaultSession.entry_count()` returns the number of entries.
 
 The API does not implement KDBX parsing, KDFs, decryption, XML parsing or
@@ -26,8 +29,9 @@ Pass the master password as UTF-8 bytes, not a Kotlin `String`. The Rust
 boundary consumes and zeroizes its byte buffer, zeroizes the temporary Rust
 string, and hands the password to the upstream zeroizing `DatabaseKey`.
 The Android caller must also wipe its own mutable `ByteArray` after the call.
-Key-file buffers are likewise zeroized in Rust after the upstream key object
-has been constructed.
+Key-file input buffers are likewise zeroized in Rust after the upstream key
+object has been constructed; the upstream `DatabaseKey` owns its own
+zeroize-on-drop copy for the duration of the open operation.
 
 Do not persist passwords in Compose state, saved state, logs, analytics or
 crash reports. Keep a session handle only while the vault is unlocked and
