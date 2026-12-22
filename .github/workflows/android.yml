@@ -39,6 +39,13 @@ jobs:
           cache-provider: basic
       - name: Run Android tests and assemble native debug APK
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
+      - name: Upload generated UniFFI Kotlin bindings
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vaultweft-uniffi-kotlin
+          path: app/build/generated/source/uniffi/
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify native libraries in APK
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
