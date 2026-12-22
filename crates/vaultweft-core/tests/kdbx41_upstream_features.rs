@@ -8,7 +8,6 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs, clippy::unwrap_used, clippy::expect_used)]
 
-use time::macros::datetime;
 use keepass::{
     DatabaseKey,
     config::{DatabaseConfig, KdfConfig},
@@ -17,6 +16,7 @@ use keepass::{
         DataTransferObfuscation, Database, EntryId, GroupId, Value, fields,
     },
 };
+use time::macros::datetime;
 
 const PASSWORD: &str = "demopass";
 
