@@ -25,6 +25,9 @@ use crate::{
 
 use super::KDBX4InnerHeader;
 
+/// Maximum aggregate size of the authenticated and decompressed KDBX4 payload.
+const MAX_KDBX4_PAYLOAD_BYTES: usize = 128 * 1024 * 1024;
+
 /// Open, decrypt and parse a KeePass database from a source and key elements
 pub(crate) fn parse_kdbx4(
     data: &[u8],
@@ -122,7 +125,11 @@ pub(crate) fn decrypt_kdbx4(
     }
 
     // read encrypted payload from hmac-verified block stream
-    let payload_encrypted = hmac_block_stream::read_hmac_block_stream(hmac_block_stream, &hmac_key)
+    let payload_encrypted = hmac_block_stream::read_hmac_block_stream(
+        hmac_block_stream,
+        &hmac_key,
+        MAX_KDBX4_PAYLOAD_BYTES,
+    )
         .map_err(|e| {
             DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::BlockStream(e)))
         })?;
@@ -136,7 +143,7 @@ pub(crate) fn decrypt_kdbx4(
     let payload = outer_header
         .compression_config
         .get_compression()
-        .decompress(&payload_compressed)?;
+        .decompress_with_limit(&payload_compressed, MAX_KDBX4_PAYLOAD_BYTES)?;
 
     // KDBX4 has inner header, too - parse it
     let (header_attachments, inner_header, body_start) =
