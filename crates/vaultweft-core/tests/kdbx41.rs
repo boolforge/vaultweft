@@ -3,6 +3,7 @@
 #![allow(clippy::expect_used)]
 
 use keepass::{DatabaseKey, config::DatabaseVersion, db::Database};
+use vaultweft_core::parse_database;
 
 const FIXTURE: &[u8] = include_bytes!("fixtures/test_db_kdbx41_features.kdbx");
 const PASSWORD: &str = "demopass";
@@ -13,7 +14,7 @@ fn fixture_key() -> DatabaseKey {
 
 #[test]
 fn opens_real_kdbx41_fixture_and_reports_exact_version() {
-    let db = Database::parse(FIXTURE, fixture_key()).expect("open KDBX 4.1 fixture");
+    let db = parse_database(FIXTURE, fixture_key()).expect("open KDBX 4.1 fixture");
     assert_eq!(db.config.version, DatabaseVersion::KDB4(1));
     assert!(
         !db.root().name.is_empty(),
