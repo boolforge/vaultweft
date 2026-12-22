@@ -267,9 +267,9 @@ fn validate_kdbx3_header(data: &[u8], policy: &KdbxResourcePolicy) -> Result<(),
 
         match field_id {
             0 => {
-                if field_length != 0 {
+                if value != HEADER_END_MARKER {
                     return Err(KdbxPolicyError::MalformedHeader(
-                        "KDBX 3 end-of-header field must be empty",
+                        "invalid KDBX 3 end-of-header marker",
                     ));
                 }
                 break;
@@ -601,7 +601,8 @@ mod tests {
         output.extend_from_slice(&8_u16.to_le_bytes());
         output.extend_from_slice(&rounds.to_le_bytes());
         output.push(0);
-        output.extend_from_slice(&0_u16.to_le_bytes());
+        output.extend_from_slice(&4_u16.to_le_bytes());
+        output.extend_from_slice(&HEADER_END_MARKER);
         output
     }
 
