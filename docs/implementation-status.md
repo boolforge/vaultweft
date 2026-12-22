@@ -10,7 +10,8 @@ This file is the source of truth for what exists. A roadmap item is not a suppor
 - [ ] Android Gradle project and reproducible Android build.
 - [ ] UniFFI Android proof-of-concept.
 - [ ] NFC IsoDep and USB Host transport prototypes.
-- [ ] KDBX compatibility proof-of-concept using an existing maintained library.
+- [x] Read-only KDB/KDBX parser adapter using pinned `keepass` 0.18.9 (KDBX 4.1 writing remains disabled).
+- [ ] Full KDBX interoperability and safe write/round-trip implementation.
 - [ ] YubiKey OTP challenge-response interoperability tests.
 - [ ] Secret-lifetime and zeroization review.
 - [ ] OATH, FIDO2/CTAP2, PIV, and OpenPGP integrations.
