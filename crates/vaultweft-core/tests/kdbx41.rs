@@ -153,4 +153,3 @@ fn master_key_change_force_once_survives_kdbx41_save_and_reopen() {
     assert_eq!(reopened.meta.master_key_change_force, Some(30));
     assert_eq!(reopened.meta.master_key_change_force_once, Some(true));
 }
-
