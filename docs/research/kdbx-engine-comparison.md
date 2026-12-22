@@ -8,6 +8,26 @@
 
 There are multiple distinct crates in this space. The docs.rs package `keepass-rs` exposes the library crate `keepass_rs`; it is not the `keepass` package published from `sseemayer/keepass-rs`. The docs.rs page for `keepass-rs` identifies a crates.io owner/team label (`keepass-rs`) but does not expose a source repository URL in the reviewed metadata. GitHub repository search surfaced `sseemayer/keepass-rs`, but that repository publishes a different package named `keepass` with library name `keepass`; it is not evidence of the `keepass-rs` / `keepass_rs` package's provenance. Do not conflate them or infer upstream ownership from the similar names. Until crates.io metadata and the exact 0.2.0 source archive establish the repository, maintainers and checksum, `keepass_rs` remains the preferred *candidate to investigate*, not a dependency that can safely be pinned.
 
+### Additional source-level identity check (2026-12-22)
+
+A separate Android project, [aivanovski/keepassvault](https://github.com/aivanovski/keepassvault), contains a local Rust package at `keepass-rs/Cargo.toml` with:
+
+- `name = "keepass-rs"`, `version = "0.1.0"`, and `publish = false`;
+- `[lib] name = "keepass_rs"` and crate types `cdylib` + `rlib`;
+- a direct dependency on `keepass = { version = "0.13.19", features = ["save_kdbx4"] }`;
+- JNI/protobuf/Android-oriented integration dependencies.
+
+This proves that **one Android application uses the Rust library name `keepass_rs` for its own unpublished JNI wrapper**. It does not identify the source repository of the distinct docs.rs package `keepass-rs` 0.2.0. The wrapper's Cargo.toml is application-owned code and must not be added as a crates.io dependency. It is a useful architectural reference only; its code, security, license compatibility, and tests have not been audited for reuse.
+
+The Android project is Apache-2.0 at repository level and was updated to app version 2.2.0 in a commit dated 2026-11-18; this is project activity evidence, not proof that the local wrapper is independently maintained or security-reviewed. Its current checked-in wrapper manifest still pins `keepass` 0.13.19. We have not established that version's MSRV or Android target compatibility for Vaultweft.
+
+The separate upstream [sseemayer/keepass-rs](https://github.com/sseemayer/keepass-rs) repository is identifiable and active: its latest inspected commit is `4abbda8b4c2610695b421f5101098000c1fd349f` (2026-12-14), with a verified GitHub signature. Its manifest declares package/library `keepass`, MIT, and Rust 1.89. The current manifest also exposes optional `save_kdbx4`, `challenge_response`, `_merge`, and `totp` features. This makes its current line incompatible with Vaultweft's declared Rust 1.85 MSRV unless the workspace MSRV is deliberately raised; do not silently change the MSRV just to fit a candidate.
+
+**Updated conclusion:** there are now three identities that must remain separate in all future research:
+1. docs.rs package `keepass-rs` 0.2.0 / library `keepass_rs`: provenance unresolved;
+2. aivanovski/keepassvault's unpublished local package `keepass-rs` 0.1.0 / library `keepass_rs`: JNI wrapper around `keepass` 0.13.19, reference only;
+3. sseemayer/keepass-rs package `keepass`: identifiable upstream, current manifest requires Rust 1.89.
+
 The published `keepass_rs` 0.2.0 documentation describes:
 - KDB and KDBX 3.1 / 4.0 support.
 - A platform-independent model and crypto/KDF layer.
