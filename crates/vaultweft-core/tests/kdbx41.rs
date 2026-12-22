@@ -143,8 +143,8 @@ fn master_key_change_force_once_survives_kdbx41_save_and_reopen() {
     db.save(&mut output, fixture_key())
         .expect("save one-shot master-key policy");
 
-    let xml = Database::get_xml(&mut output.as_slice(), fixture_key())
-        .expect("extract saved KDBX XML");
+    let xml =
+        Database::get_xml(&mut output.as_slice(), fixture_key()).expect("extract saved KDBX XML");
     let xml = String::from_utf8(xml).expect("KDBX XML is UTF-8");
     assert!(xml.contains("<MasterKeyChangeForce>30</MasterKeyChangeForce>"));
     assert!(xml.contains("<MasterKeyChangeForceOnce>True</MasterKeyChangeForceOnce>"));
