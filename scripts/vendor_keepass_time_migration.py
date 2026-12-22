@@ -416,13 +416,13 @@ core_manifest = core_manifest_path.read_text()
 core_manifest = replace_once(
     core_manifest,
     'keepass = { version = "=0.18.9", default-features = false }',
-    'keepass = { path = "../../vendor/keepass", default-features = false }',
+    'keepass = { version = "=0.18.9", path = "../../vendor/keepass", default-features = false }',
     "core keepass dependency",
 )
 core_manifest = replace_once(
     core_manifest,
     'keepass = { version = "=0.18.9", default-features = false, features = ["save_kdbx4"] }',
-    'keepass = { path = "../../vendor/keepass", default-features = false, features = ["save_kdbx4"] }',
+    'keepass = { version = "=0.18.9", path = "../../vendor/keepass", default-features = false, features = ["save_kdbx4"] }',
     "test keepass dependency",
 )
 core_manifest = replace_once(core_manifest, 'chrono = "=0.4.46"', 'time = { version = "=0.3.55", default-features = false, features = ["std", "formatting", "parsing", "macros", "serde"] }', "chrono dev dependency")
