@@ -335,6 +335,12 @@ merge = merge.replace(
 )
 merge_path.write_text(merge)
 
+icon_path = VENDOR / "src/db/types/icon.rs"
+icon = icon_path.read_text()
+icon = icon.replace("use chrono::NaiveDateTime;", "use time::PrimitiveDateTime;")
+icon = icon.replace("Option<NaiveDateTime>", "Option<PrimitiveDateTime>")
+icon_path.write_text(icon)
+
 core_manifest_path = ROOT / "crates/vaultweft-core/Cargo.toml"
 core_manifest = core_manifest_path.read_text()
 core_manifest = replace_once(
