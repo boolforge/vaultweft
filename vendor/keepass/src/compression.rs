@@ -85,6 +85,7 @@ impl Compression for GZipCompression {
 
 
 #[cfg(test)]
+#[allow(clippy::expect_used)]
 mod bounded_decompression_tests {
     use super::{Compression, GZipCompression, NoCompression};
 
