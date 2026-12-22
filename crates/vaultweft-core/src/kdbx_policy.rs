@@ -219,10 +219,7 @@ pub(crate) fn validate_input(
     Ok(())
 }
 
-fn validate_kdbx3_header(
-    data: &[u8],
-    policy: &KdbxResourcePolicy,
-) -> Result<(), KdbxPolicyError> {
+fn validate_kdbx3_header(data: &[u8], policy: &KdbxResourcePolicy) -> Result<(), KdbxPolicyError> {
     let mut position = 12_usize;
     let mut transform_seed_seen = false;
     let mut rounds = None;
@@ -239,19 +236,26 @@ fn validate_kdbx3_header(
         ))?;
         let length_start = position
             .checked_add(1)
-            .ok_or(KdbxPolicyError::MalformedHeader("KDBX 3 header offset overflow"))?;
+            .ok_or(KdbxPolicyError::MalformedHeader(
+                "KDBX 3 header offset overflow",
+            ))?;
         let length_end = length_start
             .checked_add(2)
             .ok_or(KdbxPolicyError::MalformedHeader("KDBX 3 header offset overflow"))?;
         let length_bytes: [u8; 2] = data
             .get(length_start..length_end)
-            .ok_or(KdbxPolicyError::MalformedHeader("truncated KDBX 3 field length"))?
+            .ok_or(KdbxPolicyError::MalformedHeader(
+                "truncated KDBX 3 field length",
+            ))?
             .try_into()
             .map_err(|_| KdbxPolicyError::MalformedHeader("invalid KDBX 3 field length"))?;
         let field_length = u16::from_le_bytes(length_bytes) as usize;
-        let value_end = length_end
-            .checked_add(field_length)
-            .ok_or(KdbxPolicyError::MalformedHeader("KDBX 3 field length overflow"))?;
+        let value_end =
+            length_end
+                .checked_add(field_length)
+                .ok_or(KdbxPolicyError::MalformedHeader(
+                    "KDBX 3 field length overflow",
+                ))?;
         if value_end > data.len() || value_end > policy.max_header_bytes {
             return Err(KdbxPolicyError::MalformedHeader(
                 "KDBX 3 field exceeds available header bytes",
@@ -286,11 +290,9 @@ fn validate_kdbx3_header(
                         "KDBX 3 AES-KDF transform rounds",
                     ));
                 }
-                let bytes: [u8; 8] = value
-                    .try_into()
-                    .map_err(|_| KdbxPolicyError::InvalidParameter(
-                        "KDBX 3 AES-KDF transform rounds",
-                    ))?;
+                let bytes: [u8; 8] = value.try_into().map_err(|_| {
+                    KdbxPolicyError::InvalidParameter("KDBX 3 AES-KDF transform rounds")
+                })?;
                 rounds = Some(u64::from_le_bytes(bytes));
             }
             _ => {}
@@ -362,11 +364,12 @@ fn validate_kdf_dictionary(
             .ok_or(KdbxPolicyError::MalformedVariantDictionary(
                 "key offset overflow",
             ))?;
-        let key_end = position
-            .checked_add(key_length)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary(
-                "key length overflow",
-            ))?;
+        let key_end =
+            position
+                .checked_add(key_length)
+                .ok_or(KdbxPolicyError::MalformedVariantDictionary(
+                    "key length overflow",
+                ))?;
         let key_bytes = data
             .get(position..key_end)
             .ok_or(KdbxPolicyError::MalformedVariantDictionary("truncated key"))?;
@@ -385,11 +388,11 @@ fn validate_kdf_dictionary(
         let value_end = position.checked_add(value_length).ok_or(
             KdbxPolicyError::MalformedVariantDictionary("value length overflow"),
         )?;
-        let value = data
-            .get(position..value_end)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary(
-                "truncated value",
-            ))?;
+        let value =
+            data.get(position..value_end)
+                .ok_or(KdbxPolicyError::MalformedVariantDictionary(
+                    "truncated value",
+                ))?;
         position = value_end;
 
         if values.insert(key, (value_type, value)).is_some() {
@@ -580,8 +583,18 @@ mod tests {
 
     fn kdbx3_header(rounds: u64) -> Vec<u8> {
         let mut output = vec![
-            0x03, 0xD9, 0xA2, 0x9A, 0x67, 0xFB, 0x4B, 0xB5,
-            0x01, 0x00, 0x03, 0x00,
+            0x03,
+            0xD9,
+            0xA2,
+            0x9A,
+            0x67,
+            0xFB,
+            0x4B,
+            0xB5,
+            0x01,
+            0x00,
+            0x03,
+            0x00,
             KDBX3_TRANSFORM_SEED_ID,
         ];
         output.extend_from_slice(&32_u16.to_le_bytes());
