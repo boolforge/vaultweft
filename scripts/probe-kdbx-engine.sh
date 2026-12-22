@@ -59,3 +59,36 @@ EOF
 
 run_probe 0.13.20 1.85.1
 run_probe 0.18.9 stable
+
+run_crypto_probe() {
+  local argon_version="$1"
+  local toolchain="$2"
+  local probe_dir="$probe_root/crypto-$argon_version"
+  mkdir -p "$probe_dir/src"
+
+  cat > "$probe_dir/Cargo.toml" <<EOF
+[package]
+name = "vaultweft-crypto-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+argon2 = { version = "=$argon_version", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc"] }
+aes-gcm = { version = "=0.11.1", default-features = false, features = ["alloc"] }
+EOF
+  echo "This is a compile-only compatibility probe; no production API or parameters are selected." > "$probe_dir/src/lib.rs"
+
+  echo "=== RustCrypto Argon2 $argon_version with Rust $toolchain: generate isolated lockfile ==="
+  rustup run "$toolchain" cargo generate-lockfile --manifest-path "$probe_dir/Cargo.toml"
+  echo "=== RustCrypto Argon2 $argon_version + AEAD crates: host check ==="
+  rustup run "$toolchain" cargo check --manifest-path "$probe_dir/Cargo.toml" --locked
+  echo "=== RustCrypto Argon2 $argon_version + AEAD crates: Android ARM64 check ==="
+  rustup run "$toolchain" cargo check --manifest-path "$probe_dir/Cargo.toml" --locked --target aarch64-linux-android
+}
+
+# The 0.5.3 release line has published metadata declaring MSRV 1.65;
+# the current 0.6.0 upstream line declares Rust 1.87.
+run_crypto_probe 0.5.3 1.85.1
+run_crypto_probe 0.6.0 stable
