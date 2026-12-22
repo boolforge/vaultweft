@@ -31,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,7 +69,7 @@ private val VaultweftColors = darkColorScheme(
 @Composable
 private fun VaultweftApp() {
     val context = LocalContext.current
-    var selectedDocument by rememberSaveable { mutableStateOf<SelectedDocument?>(null) }
+    var selectedDocument by remember { mutableStateOf<SelectedDocument?>(null) }
 
     val openDocument = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
