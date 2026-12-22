@@ -1,22 +1,66 @@
 //! Vaultweft's platform-independent core.
 //!
-//! KDBX parsing is delegated to the pinned upstream `keepass` engine. This
-//! crate does not implement cryptographic primitives itself.
+//! KDBX parsing is delegated to the pinned upstream `keepass` engine, with a
+//! bounded KDBX 4.x header preflight before the upstream parser performs KDF work.
+//! This crate does not implement cryptographic primitives itself.
 
-/// Upstream KeePass database representation.
-pub use keepass::Database;
+mod kdbx_policy;
+
+pub use kdbx_policy::{KdbxPolicyError, KdbxResourcePolicy};
 /// Upstream key container. Callers own credential collection and lifetime.
 pub use keepass::DatabaseKey;
-/// Error returned when a KDBX database cannot be opened or parsed.
-pub use keepass::db::DatabaseOpenError;
 
-/// Parse a KeePass database from bytes using an already-constructed key.
+/// Errors returned while applying Vaultweft's KDBX resource policy or opening
+/// a database with the upstream parser.
+#[derive(Debug)]
+pub enum VaultOpenError {
+    /// The file exceeded the local KDBX resource policy.
+    Policy(KdbxPolicyError),
+    /// The upstream parser rejected the database.
+    Upstream(keepass::db::DatabaseOpenError),
+}
+
+impl std::fmt::Display for VaultOpenError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Policy(error) => write!(formatter, "KDBX resource policy: {error}"),
+            Self::Upstream(error) => write!(formatter, "KDBX parser: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for VaultOpenError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Policy(error) => Some(error),
+            Self::Upstream(error) => Some(error),
+        }
+    }
+}
+
+/// Parse a KeePass database after validating KDBX input and KDF resource limits.
 ///
-/// This is deliberately read-only. The upstream engine's KDBX 4.1 writer is
-/// experimental and may discard fields it does not model; Vaultweft does not
-/// expose that writer until interoperability and preservation tests pass.
-pub fn parse_database(bytes: &[u8], key: DatabaseKey) -> Result<Database, DatabaseOpenError> {
-    Database::parse(bytes, key)
+/// The default policy caps input size at 512 MiB, Argon2 memory at 512 MiB,
+/// Argon2 iterations at 10, parallelism at 8, and AES-KDF rounds at 50 million.
+pub fn parse_database(
+    bytes: &[u8],
+    key: DatabaseKey,
+) -> Result<keepass::Database, VaultOpenError> {
+    parse_database_with_policy(bytes, key, &KdbxResourcePolicy::default())
+}
+
+/// Parse a KeePass database with an explicit resource policy.
+///
+/// KDBX 4.x KDF parameters are checked before the upstream parser performs
+/// key derivation. The upstream parser still owns cryptographic verification,
+/// decryption and XML parsing.
+pub fn parse_database_with_policy(
+    bytes: &[u8],
+    key: DatabaseKey,
+    policy: &KdbxResourcePolicy,
+) -> Result<keepass::Database, VaultOpenError> {
+    kdbx_policy::validate_input(bytes, policy).map_err(VaultOpenError::Policy)?;
+    keepass::Database::parse(bytes, key).map_err(VaultOpenError::Upstream)
 }
 
 /// Current core package version.
