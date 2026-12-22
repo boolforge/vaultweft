@@ -1081,5 +1081,4 @@ mod tests {
         let absent: Meta = quick_xml::de::from_str("<Meta></Meta>").unwrap();
         assert_eq!(absent.master_key_change_force_once, None);
     }
-
 }
