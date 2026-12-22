@@ -130,9 +130,9 @@ pub(crate) fn decrypt_kdbx4(
         &hmac_key,
         MAX_KDBX4_PAYLOAD_BYTES,
     )
-        .map_err(|e| {
-            DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::BlockStream(e)))
-        })?;
+    .map_err(|e| {
+        DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::BlockStream(e)))
+    })?;
 
     // Decrypt and decompress encrypted payload
     let payload_compressed = outer_header
