@@ -45,6 +45,23 @@ This document records what the upstream documentation currently demonstrates. It
 
 This division is a pragmatic platform boundary, not a measured 95/5 code ratio. The ratio should not become a target until source/build metrics exist.
 
+## Critical interoperability finding: challenge-response is not one universal KDBX scheme
+
+The phrase "YubiKey HMAC-SHA1 challenge-response" identifies the hardware operation, not the complete KDBX key-composition protocol. Vaultweft must not conflate these designs:
+
+- **KeePassXC-compatible design:** KeePassXC uses the database's master seed as the HMAC-SHA1 challenge and uses the YubiKey response to transform the database encryption key. The challenge changes when the database is saved, so a save requires a new response. KeePassXC does not need the YubiKey's HMAC secret in the application or a sidecar file.
+- **KeeChallenge / KeePass 2 plugin design:** KeeChallenge uses the HMAC secret directly in its key-provider flow and stores an additional sidecar file encrypted using a previously calculated challenge-response pair. KeePassXC explicitly documents that this approach is incompatible with its own implementation.
+- **KeePassDX direction:** The KeePassDX Hardware Key wiki describes HMAC-SHA1 challenge-response as using the same protocol as KeePassXC and states that KeePassXC-created databases should open with KeePassDX. It separately describes USB OTG and NFC connection paths. This is useful upstream compatibility evidence, but Vaultweft still needs fixtures created by both applications and verified round trips.
+
+Therefore, the initial interoperability target should be **KeePassXC-compatible HMAC-SHA1 key transformation**, with KeePassDX as a required Android interoperability peer. Do not implement KeeChallenge sidecar semantics unless a separately requested compatibility mode is specified and tested.
+
+### Hardware operation facts that constrain the adapter
+
+- Yubico documents HMAC-SHA1 as a 20-byte response to an application-supplied challenge of up to 64 bytes; short/long slot selection is part of the OTP application protocol.
+- YubiKit Android's YubiOTP module documents YubiOtpSession, Slot 2 configuration, and calculateHmacSha1. It documents USB via OtpConnection and NFC via SmartCardConnection.
+- A slot may be configured to require a physical touch. The application must represent that wait/cancel state in the UI and must not treat a timeout or missing touch as a successful response.
+- Do not silently configure, overwrite, or delete a YubiKey slot as part of ordinary vault creation. Slot programming is a destructive hardware operation and needs a separate explicit flow, recovery-key handling, and test-device safeguards.
+
 ## Required proof before dependency adoption
 
 ### UniFFI spike
@@ -92,6 +109,9 @@ Do not merge a dependency or mark a feature implemented if any of these are true
 - keepass-rs source repository: https://github.com/sseemayer/keepass-rs
 - Rust yubikit crate documentation (1.0.0-beta.1): https://docs.rs/yubikit/1.0.0-beta.1/yubikit/
 - Yubico YubiKit Android SDK documentation: https://developers.yubico.com/yubikit-android/
+- KeePassXC YubiKey challenge-response FAQ: https://keepassxc.org/docs/#faq-yubikey-no-extra-file
+- KeePassDX Hardware Key documentation: https://github.com/Kunzisoft/KeePassDX/wiki/Hardware-Key
+- YubiKit Android YubiOTP module: https://developers.yubico.com/yubikit-android/yubiotp/
 - Yubico YubiKey technical manual (CCID interfaces): https://docs.yubico.com/hardware/yubikey/yk-tech-manual/yk5-physical-attributes.html
 - Yubico OATH application documentation: https://docs.yubico.com/hardware/yubikey/yk-tech-manual/yk5-apps-oath.html
 
