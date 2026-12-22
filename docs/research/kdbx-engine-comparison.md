@@ -6,7 +6,7 @@
 
 ## Finding that changes the previous shortlist
 
-There are multiple distinct crates in this space. The docs.rs package `keepass-rs` exposes the library crate `keepass_rs`; it is not the `keepass` package published from `sseemayer/keepass-rs`. The docs.rs landing page reviewed here does not expose enough repository/owner metadata to attribute `keepass_rs` to a GitHub project safely. Do not infer the upstream repository from the similar crate name.
+There are multiple distinct crates in this space. The docs.rs package `keepass-rs` exposes the library crate `keepass_rs`; it is not the `keepass` package published from `sseemayer/keepass-rs`. The docs.rs page for `keepass-rs` identifies a crates.io owner/team label (`keepass-rs`) but does not expose a source repository URL in the reviewed metadata. GitHub repository search surfaced `sseemayer/keepass-rs`, but that repository publishes a different package named `keepass` with library name `keepass`; it is not evidence of the `keepass-rs` / `keepass_rs` package's provenance. Do not conflate them or infer upstream ownership from the similar names. Until crates.io metadata and the exact 0.2.0 source archive establish the repository, maintainers and checksum, `keepass_rs` remains the preferred *candidate to investigate*, not a dependency that can safely be pinned.
 
 The published `keepass_rs` 0.2.0 documentation describes:
 - KDB and KDBX 3.1 / 4.0 support.
@@ -30,13 +30,26 @@ These are unusually broad reuse opportunities. They are documentation claims, no
 
 ## Recommended reuse-first evaluation
 
-1. **Identify `keepass_rs` precisely.** Record the crates.io package metadata, repository URL, owner/maintainers, release dates, license expression, rust-version/MSRV and source archive checksum. Confirm that the docs.rs 0.2.0 artifact corresponds to the repository being reviewed.
+1. **Identify `keepass_rs` precisely.** Record the crates.io package metadata, repository URL, owner/maintainers, release dates, license expression, rust-version/MSRV and source archive checksum. Confirm that the docs.rs 0.2.0 artifact corresponds to the repository being reviewed. The GitHub search performed on 2026-12-22 did not establish that mapping.
 2. **Audit the exact published source.** Inspect Cargo.toml and Cargo.lock, transitive cryptography/KDF crates, default features, `unsafe`, panic paths, bounds on file sizes/decompression/XML, and whether secret-bearing values implement or deliberately avoid Debug/Clone.
 3. **Run the crate's own tests unchanged.** Preserve their output and toolchain details. Do not patch a failing upstream test just to make the candidate look acceptable.
 4. **Build a small adapter spike in a separate branch.** Keep the third-party model as the internal KDBX engine initially; do not mirror every Entry/Group/OTP type into a second Vaultweft model. Add only a narrow boundary where Vaultweft needs policy or lifecycle ownership.
 5. **Use independent fixtures.** Open and save known-good KDBX 3.1 and 4.0 databases from KeePassDX and KeePassXC; test password, keyfile and composite credentials, wrong keys, malformed/truncated files, protected fields, attachments, history, custom icons/data, and KDF variants. Reopen outputs in both reference applications.
 6. **Test merge separately.** Verify UUID identity, deletion/tombstone semantics, history, conflicting field edits, attachment changes, and deterministic conflict reporting. Never let a library's merge API silently choose a winner until those semantics are demonstrated.
 7. **Only then select one engine.** Keep alternatives out of the production dependency graph. If `keepass_rs` passes the audit, prefer reusing its model, file I/O, merge, repair and OTP code over building equivalent Vaultweft subsystems. Compare it directly with `kplib` and `keepass` before selecting one. Do not add two KDBX engines to production.
+
+## Staged integration policy
+
+Vaultweft should be an integration and policy layer, not a second KeePass implementation. Adopt one capability at a time and keep each stage independently revertible:
+
+- **Stage A — dependency identity:** exact crate/repository identity, immutable version, license, MSRV, checksum, dependency tree and maintenance evidence. No runtime dependency until this gate passes.
+- **Stage B — KDBX read-only:** use the upstream reader and upstream data model directly behind a small Vaultweft facade. Add fixture-based open/deny tests; no duplicate XML/KDBX parser or crypto.
+- **Stage C — key composition:** connect password/keyfile and only then KeePassXC-compatible YubiKey challenge-response through a narrow adapter. Test known vectors and external fixtures; do not assume the crate OTP helper implements KeePassXC semantics.
+- **Stage D — safe writes:** use upstream writer; test round-trip and reopen in KeePassXC/KeePassDX, atomic replacement and interrupted writes before enabling editing.
+- **Stage E — merge/repair/search/OTP:** expose upstream capabilities one by one after semantic tests. Keep conflict policy and Android lifecycle in Vaultweft, not copied engine internals.
+- **Stage F — Android integration:** bind the Rust facade through UniFFI; keep Android SAF, USB/NFC, permissions and lifecycle in Kotlin. Do not expose third-party engine types as a long-lived public app API.
+
+At every stage, pin exact versions in `Cargo.toml`/`Cargo.lock`, run upstream and Vaultweft tests, record the test evidence, and update `docs/implementation-status.md`. A passing compile is not interoperability evidence. A failed gate means pause or choose another maintained crate, not silently fork or reimplement the subsystem.
 
 ## Architecture guardrails
 
@@ -56,4 +69,4 @@ These are unusually broad reuse opportunities. They are documentation claims, no
 - `keepassxcr` 0.2.0: https://docs.rs/crate/keepassxcr/0.2.0
 - `keepassxcr` crate: https://crates.io/crates/keepassxcr
 
-**Evidence boundary:** documentation establishes advertised scope only. No candidate has been integrated, audited, or proven compatible with Vaultweft's complete requirements. The `keepass-rs` docs.rs crate's source provenance remains unresolved and is a blocker, not an administrative detail.
+**Evidence boundary:** documentation establishes advertised scope only. No candidate has been integrated, audited, or proven compatible with Vaultweft's complete requirements. The `keepass-rs` docs.rs crate's source provenance remains unresolved and is a blocker, not an administrative detail. The correct next action is to resolve that exact crate before adding it; the similar `keepass` crate is not a substitute under the same name.
