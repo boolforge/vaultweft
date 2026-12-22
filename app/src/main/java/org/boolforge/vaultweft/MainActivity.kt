@@ -1,7 +1,6 @@
 package org.boolforge.vaultweft
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -12,15 +11,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -56,7 +54,7 @@ private data class SelectedDocument(
     val uri: Uri,
     val displayName: String,
     val sizeBytes: Long?,
-    val persistentReadPermission: Boolean,
+    val looksLikeKdbx: Boolean,
 )
 
 private val VaultweftColors = darkColorScheme(
@@ -78,18 +76,12 @@ private fun VaultweftApp() {
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            val persisted = runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            }.isSuccess
             val metadata = queryDocumentMetadata(context, uri)
             selectedDocument = SelectedDocument(
                 uri = uri,
                 displayName = metadata.first,
                 sizeBytes = metadata.second,
-                persistentReadPermission = persisted,
+                looksLikeKdbx = isKdbxFile(metadata.first),
             )
         }
     }
@@ -195,15 +187,20 @@ private fun VaultweftApp() {
                                 color = Color(0xFFBDBDBD),
                             )
                             Text(
-                                text = if (document.persistentReadPermission) {
-                                    "Permiso de lectura persistente concedido."
+                                text = if (document.looksLikeKdbx) {
+                                    "Extensión KDB/KDBX reconocida."
                                 } else {
-                                    "El proveedor no concedió permiso persistente."
+                                    "La extensión no parece KDB o KDBX."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
+                                color = if (document.looksLikeKdbx) {
+                                    Color(0xFF80CBC4)
+                                } else {
+                                    Color(0xFFFFD180)
+                                },
                             )
                             Text(
-                                text = "Todavía no se ha leído, validado ni descifrado el contenido.",
+                                text = "El contenido no se ha leído, validado ni descifrado.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFFFD180),
                             )
@@ -223,21 +220,31 @@ private fun VaultweftApp() {
 }
 
 private fun queryDocumentMetadata(context: Context, uri: Uri): Pair<String, Long?> {
+    val fallbackName = uri.lastPathSegment ?: "Documento"
     val projection = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
-    context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) {
-            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-            val name = if (nameIndex >= 0) cursor.getString(nameIndex) else null
-            val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
-                cursor.getLong(sizeIndex)
+
+    return runCatching {
+        context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                val name = if (nameIndex >= 0) cursor.getString(nameIndex) else null
+                val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    cursor.getLong(sizeIndex)
+                } else {
+                    null
+                }
+                (name ?: fallbackName) to size
             } else {
                 null
             }
-            return (name ?: uri.lastPathSegment ?: "Documento") to size
         }
-    }
-    return (uri.lastPathSegment ?: "Documento") to null
+    }.getOrNull() ?: (fallbackName to null)
+}
+
+private fun isKdbxFile(displayName: String): Boolean {
+    val normalized = displayName.lowercase(Locale.ROOT)
+    return normalized.endsWith(".kdb") || normalized.endsWith(".kdbx")
 }
 
 internal fun formatBytes(sizeBytes: Long?): String {
