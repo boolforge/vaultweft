@@ -341,6 +341,12 @@ icon = icon.replace("use chrono::NaiveDateTime;", "use time::PrimitiveDateTime;"
 icon = icon.replace("Option<NaiveDateTime>", "Option<PrimitiveDateTime>")
 icon_path.write_text(icon)
 
+custom_data_path = VENDOR / "src/db/types/custom_data.rs"
+custom_data = custom_data_path.read_text()
+custom_data = custom_data.replace("use chrono::NaiveDateTime;", "use time::PrimitiveDateTime;")
+custom_data = custom_data.replace("Option<NaiveDateTime>", "Option<PrimitiveDateTime>")
+custom_data_path.write_text(custom_data)
+
 core_manifest_path = ROOT / "crates/vaultweft-core/Cargo.toml"
 core_manifest = core_manifest_path.read_text()
 core_manifest = replace_once(
