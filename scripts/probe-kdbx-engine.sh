@@ -2,9 +2,9 @@
 # Isolated, non-production build probe for upstream KeePass engine releases.
 set -euo pipefail
 
-rustup toolchain install 1.85.1 --profile minimal
-rustup target add --toolchain 1.85.1 aarch64-linux-android
-rustup target add aarch64-linux-android
+rustup toolchain install 1.89.0 --profile minimal
+rustup target add --toolchain 1.89.0 aarch64-linux-android
+rustup target add stable aarch64-linux-android
 
 probe_root="$(mktemp -d)"
 trap 'rm -rf "$probe_root"' EXIT
@@ -57,7 +57,8 @@ EOF
   rustup run "$toolchain" cargo check --manifest-path "$probe_dir/Cargo.toml" --locked --target aarch64-linux-android
 }
 
-run_probe 0.13.20 1.85.1
+run_probe 0.13.20 1.89.0
+run_probe 0.18.9 1.89.0
 run_probe 0.18.9 stable
 
 run_crypto_probe() {
@@ -90,5 +91,5 @@ EOF
 
 # The 0.5.3 release line has published metadata declaring MSRV 1.65;
 # the current 0.6.0 upstream line declares Rust 1.87.
-run_crypto_probe 0.5.3 1.85.1
+run_crypto_probe 0.6.0 1.89.0
 run_crypto_probe 0.6.0 stable
