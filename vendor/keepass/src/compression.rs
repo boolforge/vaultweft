@@ -7,6 +7,9 @@ use std::io::Read;
 #[cfg(feature = "save_kdbx4")]
 use std::io::Write;
 
+/// Default maximum size for a decompressed KDBX payload or attachment.
+pub const MAX_DECOMPRESSED_BYTES: usize = 128 * 1024 * 1024;
+
 pub trait Compression {
     #[cfg(feature = "save_kdbx4")]
     fn compress(&self, in_buffer: &[u8]) -> Result<Vec<u8>, std::io::Error>;
@@ -27,7 +30,7 @@ impl Compression for NoCompression {
         Ok(in_buffer.to_vec())
     }
     fn decompress(&self, in_buffer: &[u8]) -> Result<Vec<u8>, std::io::Error> {
-        Ok(in_buffer.to_vec())
+        self.decompress_with_limit(in_buffer, MAX_DECOMPRESSED_BYTES)
     }
     fn decompress_with_limit(
         &self,
@@ -57,10 +60,7 @@ impl Compression for GZipCompression {
         Ok(res)
     }
     fn decompress(&self, in_buffer: &[u8]) -> Result<Vec<u8>, std::io::Error> {
-        let mut res = Vec::new();
-        let mut decoder = GzDecoder::new(in_buffer);
-        decoder.read_to_end(&mut res)?;
-        Ok(res)
+        self.decompress_with_limit(in_buffer, MAX_DECOMPRESSED_BYTES)
     }
     fn decompress_with_limit(
         &self,
