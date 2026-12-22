@@ -1,5 +1,6 @@
 //! Regression tests using the upstream KeePassXC-generated KDBX 4.1 fixture.
 #![forbid(unsafe_code)]
+#![allow(clippy::expect_used)]
 
 use keepass::{DatabaseKey, config::DatabaseVersion, db::Database};
 
@@ -57,4 +58,67 @@ fn kdbx41_writer_emits_kc_compatible_nullable_fields() {
     assert!(xml.contains("<EnableSearching>null</EnableSearching>"));
     assert!(xml.contains("<EnableAutoType>null</EnableAutoType>"));
     assert!(xml.contains("<DataTransferObfuscation>0</DataTransferObfuscation>"));
+}
+
+#[test]
+fn keepassxc_cli_opens_vaultweft_written_kdbx41() {
+    use std::{
+        io::Write as _,
+        process::{Command, Stdio},
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    let db = Database::parse(FIXTURE, fixture_key()).expect("open KDBX 4.1 fixture");
+    let mut output = Vec::new();
+    db.save(&mut output, fixture_key())
+        .expect("write KDBX 4.1 fixture");
+
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock")
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "vaultweft-kdbx41-{}-{nonce}.kdbx",
+        std::process::id()
+    ));
+    std::fs::write(&path, &output).expect("write temporary KDBX fixture");
+
+    let spawned = Command::new("keepassxc-cli")
+        .arg("ls")
+        .arg(&path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn();
+
+    let mut child = match spawned {
+        Ok(child) => child,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound
+            && std::env::var_os("VAULTWEFT_REQUIRE_KEEPASSXC").is_none() =>
+        {
+            let _ = std::fs::remove_file(&path);
+            return;
+        }
+        Err(error) => {
+            let _ = std::fs::remove_file(&path);
+            panic!("could not launch keepassxc-cli: {error}");
+        }
+    };
+
+    if let Some(mut stdin) = child.stdin.take() {
+        writeln!(stdin, "{PASSWORD}").expect("send fixture password to KeePassXC");
+    }
+    let result = child.wait_with_output();
+    let _ = std::fs::remove_file(&path);
+    let result = result.expect("wait for KeePassXC CLI");
+
+    assert!(
+        result.status.success(),
+        "KeePassXC rejected Vaultweft KDBX 4.1 output: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(
+        !String::from_utf8_lossy(&result.stdout).trim().is_empty(),
+        "KeePassXC opened the file but listed no entries"
+    );
 }
