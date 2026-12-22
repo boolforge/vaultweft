@@ -401,6 +401,16 @@ patch_xml_test(
     r'parse_datetime("\1")',
 )
 
+root_manifest_path = ROOT / "Cargo.toml"
+root_manifest = root_manifest_path.read_text()
+root_manifest = replace_once(
+    root_manifest,
+    'members = ["crates/vaultweft-core"]\nresolver = "2"',
+    'members = ["crates/vaultweft-core"]\nexclude = ["vendor/keepass"]\nresolver = "2"',
+    "workspace vendor exclusion",
+)
+root_manifest_path.write_text(root_manifest)
+
 core_manifest_path = ROOT / "crates/vaultweft-core/Cargo.toml"
 core_manifest = core_manifest_path.read_text()
 core_manifest = replace_once(
