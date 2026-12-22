@@ -104,6 +104,10 @@ pub struct Meta {
     )]
     master_key_change_force: Option<isize>,
 
+    /// Whether the master key must be changed the next time the database is opened.
+    #[serde(default, with = "cs_opt_bool", skip_serializing_if = "Option::is_none")]
+    master_key_change_force_once: Option<bool>,
+
     #[serde(default, skip_serializing_if = "Option::is_none")]
     memory_protection: Option<MemoryProtection>,
 
@@ -201,6 +205,7 @@ impl From<Meta> for crate::db::Meta {
             master_key_changed: val.master_key_changed.map(|t| t.time),
             master_key_change_rec: val.master_key_change_rec,
             master_key_change_force: val.master_key_change_force,
+            master_key_change_force_once: val.master_key_change_force_once,
             memory_protection: val.memory_protection.map(|mp| mp.into()),
             recyclebin_enabled: val.recycle_bin_enabled,
             recyclebin_uuid: val.recycle_bin_uuid.map(|u| u.0),
@@ -239,6 +244,7 @@ impl From<crate::db::Meta> for Meta {
             master_key_changed: db.master_key_changed.as_ref().map(|t| (*t).into()),
             master_key_change_rec: db.master_key_change_rec,
             master_key_change_force: db.master_key_change_force,
+            master_key_change_force_once: db.master_key_change_force_once,
             memory_protection: db.memory_protection.as_ref().map(|mp| mp.clone().into()),
             custom_icons: None, // Handled separately
             recycle_bin_enabled: db.recyclebin_enabled,
