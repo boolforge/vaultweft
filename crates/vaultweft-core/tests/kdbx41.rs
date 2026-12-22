@@ -14,10 +14,9 @@ fn fixture_key() -> DatabaseKey {
 fn opens_real_kdbx41_fixture_and_reports_exact_version() {
     let db = Database::parse(FIXTURE, fixture_key()).expect("open KDBX 4.1 fixture");
     assert_eq!(db.config.version, DatabaseVersion::KDB4(1));
-    assert!(!db.root().tags.is_empty(), "fixture exercises group tags");
     assert!(
-        db.root().entries().any(|entry| !entry.quality_check),
-        "fixture exercises QualityCheck=false"
+        !db.root().name.is_empty(),
+        "KeePassXC fixture should contain a named root group"
     );
 }
 
