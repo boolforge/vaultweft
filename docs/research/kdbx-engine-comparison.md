@@ -6,7 +6,7 @@
 
 ## Finding that changes the previous shortlist
 
-There is a second, distinct Rust package named `keepass-rs` whose library crate is `keepass_rs`. It must not be confused with the `keepass` crate from the `sseemayer/keepass-rs` repository.
+There are multiple distinct crates in this space. The docs.rs package `keepass-rs` exposes the library crate `keepass_rs`; it is not the `keepass` package published from `sseemayer/keepass-rs`. The docs.rs landing page reviewed here does not expose enough repository/owner metadata to attribute `keepass_rs` to a GitHub project safely. Do not infer the upstream repository from the similar crate name.
 
 The published `keepass_rs` 0.2.0 documentation describes:
 - KDB and KDBX 3.1 / 4.0 support.
@@ -25,7 +25,8 @@ These are unusually broad reuse opportunities. They are documentation claims, no
 |---|---|---|---|
 | `keepass_rs` 0.2.0 (package `keepass-rs`) | KDB/KDBX 3.1 and 4.0; reader/writer; merge; repair/integrity; search; XML; OTP; platform-independent | Potentially reuses far more than a parser and may eliminate substantial bespoke model, merge and repair code. Streaming reader is relevant to SAF-backed inputs. | No KDBX4.1 support established by the docs. The advertised KeePassDX 4.4.3 byte-compatibility target is not a KeePassXC interoperability result. Need verify project identity, provenance, maintainer activity, license, MSRV, dependency graph, Android/aarch64 build, security posture and fixtures. |
 | `keepass` 0.18.9 (repository `sseemayer/keepass-rs`) | KDB, KDBX3 and KDBX4 parsing; experimental KDBX4.1 writing; optional challenge-response, TOTP and serialization features; optional merge example | Clearly identifiable upstream project; MIT; documented parser and developer utilities. Its feature-gated code may be reusable for specific capabilities. | Current upstream manifest declares Rust 1.89, above this workspace's 1.85 floor. KDBX4.1 writing is experimental. Challenge-response is an optional feature backed by a separate `challenge_response` dependency configured with `nusb`; that does not establish Android NFC/USB support. Merge is behind a non-default `_merge` feature. Do not equate parse support with a complete vault engine. |
-| `keepassxcr` 0.3.1 | Rust KeePassXC CLI reimplementation and KDBX 3.1/4.x read/write library | Potentially useful reference for KeePassXC-compatible behavior and reusable code. | Crates.io describes it as early development and explicitly advises keeping backups; stated MSRV is Rust 1.88+, above this repository's current 1.85 floor. Not a production selection without a separate compatibility and maturity review. |
+| `kplib` 0.31.0 (repository `pepa65/keepass-rs`, `new` branch) | KDB/KDBX3/KDBX4 parser and KDBX4.1 writer; described by its docs as a security-hardened, dressed-down fork of `sseemayer/keepass-rs` for `kptui`. | A fork is not automatically more secure. Need source diff, exact manifest/MSRV, test coverage, maintenance and Android/aarch64 build audit. Its scope is narrower than a full app vault API; no KDBX4.1 compatibility claim should be accepted without cross-app fixtures. |
+| `keepassxcr` 0.2.0 (latest version found in current docs search) | Rust KeePassXC CLI reimplementation and KDBX 3.1/4.x read/write library | Potentially useful reference for KeePassXC-compatible behavior and reusable code. | Needs direct source/manifest and compatibility audit; its maturity and MSRV must be checked against the exact release before selection. |\n| `keepassxcr` 0.3.1 | Rust KeePassXC CLI reimplementation and KDBX 3.1/4.x read/write library | Potentially useful reference for KeePassXC-compatible behavior and reusable code. | Crates.io describes it as early development and explicitly advises keeping backups; stated MSRV is Rust 1.88+, above this repository's current 1.85 floor. Not a production selection without a separate compatibility and maturity review. |
 
 ## Recommended reuse-first evaluation
 
@@ -35,7 +36,7 @@ These are unusually broad reuse opportunities. They are documentation claims, no
 4. **Build a small adapter spike in a separate branch.** Keep the third-party model as the internal KDBX engine initially; do not mirror every Entry/Group/OTP type into a second Vaultweft model. Add only a narrow boundary where Vaultweft needs policy or lifecycle ownership.
 5. **Use independent fixtures.** Open and save known-good KDBX 3.1 and 4.0 databases from KeePassDX and KeePassXC; test password, keyfile and composite credentials, wrong keys, malformed/truncated files, protected fields, attachments, history, custom icons/data, and KDF variants. Reopen outputs in both reference applications.
 6. **Test merge separately.** Verify UUID identity, deletion/tombstone semantics, history, conflicting field edits, attachment changes, and deterministic conflict reporting. Never let a library's merge API silently choose a winner until those semantics are demonstrated.
-7. **Only then select one engine.** Keep alternatives out of the production dependency graph. If `keepass_rs` passes the audit, prefer reusing its model, file I/O, merge, repair and OTP code over building equivalent Vaultweft subsystems. If it fails, retain the evidence and evaluate `keepass` as the narrower fallback.
+7. **Only then select one engine.** Keep alternatives out of the production dependency graph. If `keepass_rs` passes the audit, prefer reusing its model, file I/O, merge, repair and OTP code over building equivalent Vaultweft subsystems. Compare it directly with `kplib` and `keepass` before selecting one. Do not add two KDBX engines to production.
 
 ## Architecture guardrails
 
@@ -50,7 +51,7 @@ These are unusually broad reuse opportunities. They are documentation claims, no
 - `keepass_rs` 0.2.0 docs: https://docs.rs/keepass-rs/0.2.0/keepass_rs/
 - `keepass_rs` source overview: https://docs.rs/keepass-rs/0.2.0/src/keepass_rs/lib.rs.html
 - `keepass` 0.18.9 docs: https://docs.rs/keepass/0.18.9/keepass/
-- `keepass-rs` upstream repository and manifest: https://github.com/sseemayer/keepass-rs
+- `keepass` crate source manifest: https://github.com/sseemayer/keepass-rs/blob/master/Cargo.toml\n- `kplib` 0.31.0 docs and upstream fork: https://docs.rs/kplib/latest/keepass/ and https://github.com/pepa65/keepass-rs/tree/new\n- `keepassxcr` 0.2.0: https://docs.rs/crate/keepassxcr/0.2.0
 - `keepassxcr` crate: https://crates.io/crates/keepassxcr
 
-**Evidence boundary:** documentation establishes advertised scope only. No candidate has been integrated, audited, or proven compatible with Vaultweft's complete requirements.
+**Evidence boundary:** documentation establishes advertised scope only. No candidate has been integrated, audited, or proven compatible with Vaultweft's complete requirements. The `keepass-rs` docs.rs crate's source provenance remains unresolved and is a blocker, not an administrative detail.
