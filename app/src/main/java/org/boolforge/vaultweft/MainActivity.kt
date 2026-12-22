@@ -132,7 +132,7 @@ private fun VaultweftApp() {
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            text = "El puente Rust ↔ Android aún está pendiente. Esta pantalla no descifra ni modifica archivos.",
+                            text = "El puente nativo Rust ↔ Android ya se genera y empaqueta. La pantalla todavía no abre ni descifra archivos.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFFFD180),
                         )

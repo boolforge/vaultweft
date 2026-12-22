@@ -46,37 +46,28 @@ release it on lock / background timeout.
 The core is configured as both `cdylib` and `rlib`. The Kotlin package and
 native library name are pinned in `crates/vaultweft-core/uniffi.toml`.
 
-A local Android build requires:
+The Android Gradle `preBuild` dependency now invokes
+`scripts/build-android-native.sh`. That script installs pinned cargo-ndk 4.1.2
+and UniFFI 0.33.0 CLI tools when absent, generates Kotlin from the **host**
+`libvaultweft_core.so` (host bindgen cannot load an Android ELF), then builds
+and packages `arm64-v8a` and `x86_64` libraries at Android API 26. Generated
+Kotlin and JNI libraries are placed under `app/build/generated/`, not tracked
+source directories. JNA 5.19.1 is included as an Android AAR.
 
-1. Android NDK and the Rust targets `aarch64-linux-android` and
-   `x86_64-linux-android`.
-2. `cargo-ndk` to package the native libraries under Android's
-   `jniLibs/<abi>` layout.
-3. `uniffi-bindgen` 0.33.0 to generate Kotlin bindings from the compiled
-   `libvaultweft_core.so`.
-4. JNA 5.12.0 or newer at runtime, as required by the standard UniFFI Kotlin
-   backend.
-
-Example commands (run from the repository root):
+Run the normal Android build from the repository root:
 
 ```sh
-rustup target add aarch64-linux-android x86_64-linux-android
-cargo ndk -t arm64-v8a -t x86_64 --platform 26 \
-  -o app/src/main/jniLibs build --release -p vaultweft-core
-(
-  cd crates/vaultweft-core
-  uniffi-bindgen generate \
-    --library ../../target/aarch64-linux-android/release/libvaultweft_core.so \
-    --language kotlin \
-    --out-dir ../../app/build/generated/source/uniffi
-)
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
+
+The task requires JDK 17, Android SDK 36, an installed Android NDK, and Rust
+stable with rustup. `ANDROID_NDK_HOME` may select a specific NDK installation.
 
 ## Explicitly not complete yet
 
-The Android Gradle build does not yet invoke these commands, the generated
-Kotlin sources are not yet part of the app source set, the native libraries
-are not yet packaged by CI, and the Compose UI does not yet call this API.
-Therefore Gate 1 remains **open** until generated bindings compile, both
-supported ABIs package correctly, and an Android test opens a real KDBX
-fixture through SAF on a device or emulator.
+The Gradle build now invokes the native preparation script and includes the
+generated Kotlin and JNI directories. This integration is not yet verified by
+a successful Android CI run, and the Compose UI does not yet call the API.
+Therefore Gate 1 remains **open** until CI proves binding compilation and both
+ABI packages, and an Android test opens a real KDBX fixture through SAF on a
+device or emulator.
