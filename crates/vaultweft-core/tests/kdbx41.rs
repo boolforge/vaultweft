@@ -132,3 +132,25 @@ fn opens_real_kdbx3_fixture_through_resource_preflight() {
     assert_eq!(db.config.version, DatabaseVersion::KDB3(1));
     assert_eq!(db.root().name, "sample");
 }
+
+#[test]
+fn master_key_change_force_once_survives_kdbx41_save_and_reopen() {
+    let mut db = Database::parse(FIXTURE, fixture_key()).expect("open KDBX 4.1 fixture");
+    db.meta.master_key_change_force = Some(30);
+    db.meta.master_key_change_force_once = Some(true);
+
+    let mut output = Vec::new();
+    db.save(&mut output, fixture_key())
+        .expect("save one-shot master-key policy");
+
+    let xml = Database::get_xml(&mut output.as_slice(), fixture_key())
+        .expect("extract saved KDBX XML");
+    let xml = String::from_utf8(xml).expect("KDBX XML is UTF-8");
+    assert!(xml.contains("<MasterKeyChangeForce>30</MasterKeyChangeForce>"));
+    assert!(xml.contains("<MasterKeyChangeForceOnce>True</MasterKeyChangeForceOnce>"));
+
+    let reopened = Database::parse(&output, fixture_key()).expect("reopen saved KDBX");
+    assert_eq!(reopened.meta.master_key_change_force, Some(30));
+    assert_eq!(reopened.meta.master_key_change_force_once, Some(true));
+}
+
