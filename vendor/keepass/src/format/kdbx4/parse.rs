@@ -25,7 +25,6 @@ use crate::{
 
 use super::KDBX4InnerHeader;
 
-
 /// Open, decrypt and parse a KeePass database from a source and key elements
 pub(crate) fn parse_kdbx4(
     data: &[u8],
@@ -141,7 +140,10 @@ pub(crate) fn decrypt_kdbx4(
     let payload = outer_header
         .compression_config
         .get_compression()
-        .decompress_with_limit(&payload_compressed, crate::compression::MAX_DECOMPRESSED_BYTES)?;
+        .decompress_with_limit(
+            &payload_compressed,
+            crate::compression::MAX_DECOMPRESSED_BYTES,
+        )?;
 
     // KDBX4 has inner header, too - parse it
     let (header_attachments, inner_header, body_start) =
