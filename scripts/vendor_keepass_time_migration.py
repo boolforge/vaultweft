@@ -472,4 +472,10 @@ for path in [manifest_path, *VENDOR.joinpath("src").rglob("*.rs")]:
     if "chrono" in path.read_text(errors="replace"):
         raise SystemExit(f"chrono reference remains in {path.relative_to(ROOT)}")
 
+subprocess.run(
+    ["cargo", "fmt", "--manifest-path", str(VENDOR / "Cargo.toml"), "--all"],
+    cwd=ROOT,
+    check=True,
+)
+
 print("Vendored pinned keepass-rs 0.18.9 with time-based timestamp handling.")
