@@ -47,9 +47,12 @@ This supports the design principle that sensitive private keys should remain on 
 
 Potential future feature: display metadata for externally managed SSH security-key identities and provide a safe handoff to Android/OpenSSH clients. Do not store private SSH key material, PINs, or authenticator secrets in Vaultweft. Do not claim that every Android YubiKey transport or OpenSSH build supports the same FIDO SSH flow.
 
+Operational boundary for unattended automation: a physical-touch SSH key is appropriate for human-controlled production access, but not for a headless CI runner or coding agent that must push without a person present. Keep the agent plane separately bounded with short-lived/scoped credentials, least privilege, sandboxing, explicit approval for sensitive actions, and revocation. A hardware key also does not neutralize stolen session cookies, exposed PATs, prompt injection, endpoint malware, or vendor-side metadata leaks; those require independent controls. This is especially important if Vaultweft later adds repo/agent workflows.
+
 Sources:
 - https://blog.github.com/engineering/platform-security/security-keys-supported-ssh-git-operations/
 - https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent
+- https://flaviocopes.com/hardware-security-keys/
 - https://blog.github.com/changelog/2021-05-10-ssh-authentication-with-security-keys/
 
 ## 4. RustCrypto: choose crates by role and exact release
