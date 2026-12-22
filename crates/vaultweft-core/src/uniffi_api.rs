@@ -267,6 +267,32 @@ mod tests {
     }
 
     #[test]
+    fn upstream_unprotected_values_are_zeroized_on_drop() {
+        use std::sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+        };
+        use zeroize::Zeroize;
+
+        #[derive(Debug)]
+        struct DropProbe(Arc<AtomicBool>);
+
+        impl Zeroize for DropProbe {
+            fn zeroize(&mut self) {
+                self.0.store(true, Ordering::SeqCst);
+            }
+        }
+
+        let wiped = Arc::new(AtomicBool::new(false));
+        {
+            let _value: keepass::db::Value<DropProbe> =
+                keepass::db::Value::unprotected(DropProbe(wiped.clone()));
+            assert!(!wiped.load(Ordering::SeqCst));
+        }
+        assert!(wiped.load(Ordering::SeqCst));
+    }
+
+    #[test]
     fn empty_secret_is_reported_without_reading_a_byte() {
         let secret = SecretBytes { bytes: Vec::new() };
 

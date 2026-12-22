@@ -21,7 +21,11 @@ The Rust core now exposes a deliberately small UniFFI surface in
 
 The API does not implement KDBX parsing, KDFs, decryption, XML parsing or
 protected-field semantics. Those remain the responsibility of the pinned
-upstream engine.
+upstream engine. The vendored upstream `Value<T>` type is additionally hardened:
+its `Unprotected(T)` payload is zeroized on drop, while `Protected(SecretBox<T>)`
+continues to use `secrecy`'s zeroizing secret container. Entry fields and
+attachment payloads use this type. A workspace regression test verifies the
+unprotected-value drop behavior.
 
 ## Credential handling contract
 
