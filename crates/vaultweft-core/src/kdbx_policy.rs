@@ -9,6 +9,8 @@ const KDBX_SIGNATURE_1: [u8; 4] = [0x03, 0xD9, 0xA2, 0x9A];
 const KDBX_SIGNATURE_2: [u8; 4] = [0x67, 0xFB, 0x4B, 0xB5];
 const HEADER_END_ID: u8 = 0;
 const HEADER_KDF_PARAMS_ID: u8 = 11;
+const KDBX3_TRANSFORM_SEED_ID: u8 = 5;
+const KDBX3_TRANSFORM_ROUNDS_ID: u8 = 6;
 const HEADER_END_MARKER: [u8; 4] = [0x0D, 0x0A, 0x0D, 0x0A];
 const VARIANT_DICTIONARY_MAJOR: u8 = 1;
 const TYPE_U32: u8 = 0x04;
@@ -142,8 +144,10 @@ pub(crate) fn validate_input(
     }
 
     let version = read_u32(data, 8).ok_or(KdbxPolicyError::MalformedHeader("missing version"))?;
-    if version >> 16 != 4 {
-        return Ok(());
+    match version >> 16 {
+        3 => return validate_kdbx3_header(data, policy),
+        4 => {}
+        _ => return Ok(()),
     }
 
     let mut position = 12_usize;
@@ -210,6 +214,108 @@ pub(crate) fn validate_input(
         return Err(KdbxPolicyError::MalformedHeader(
             "required header field missing",
         ));
+    }
+
+    Ok(())
+}
+
+fn validate_kdbx3_header(
+    data: &[u8],
+    policy: &KdbxResourcePolicy,
+) -> Result<(), KdbxPolicyError> {
+    let mut position = 12_usize;
+    let mut transform_seed_seen = false;
+    let mut rounds = None;
+    let mut end_seen = false;
+
+    loop {
+        if position > policy.max_header_bytes {
+            return Err(KdbxPolicyError::MalformedHeader(
+                "KDBX 3 header exceeds policy limit",
+            ));
+        }
+        let field_id = *data.get(position).ok_or(KdbxPolicyError::MalformedHeader(
+            "missing KDBX 3 end-of-header field",
+        ))?;
+        let length_start = position
+            .checked_add(1)
+            .ok_or(KdbxPolicyError::MalformedHeader("KDBX 3 header offset overflow"))?;
+        let length_end = length_start
+            .checked_add(2)
+            .ok_or(KdbxPolicyError::MalformedHeader("KDBX 3 header offset overflow"))?;
+        let length_bytes: [u8; 2] = data
+            .get(length_start..length_end)
+            .ok_or(KdbxPolicyError::MalformedHeader("truncated KDBX 3 field length"))?
+            .try_into()
+            .map_err(|_| KdbxPolicyError::MalformedHeader("invalid KDBX 3 field length"))?;
+        let field_length = u16::from_le_bytes(length_bytes) as usize;
+        let value_end = length_end
+            .checked_add(field_length)
+            .ok_or(KdbxPolicyError::MalformedHeader("KDBX 3 field length overflow"))?;
+        if value_end > data.len() || value_end > policy.max_header_bytes {
+            return Err(KdbxPolicyError::MalformedHeader(
+                "KDBX 3 field exceeds available header bytes",
+            ));
+        }
+        let value = data
+            .get(length_end..value_end)
+            .ok_or(KdbxPolicyError::MalformedHeader("truncated KDBX 3 field"))?;
+        position = value_end;
+
+        match field_id {
+            0 => {
+                if field_length != 0 {
+                    return Err(KdbxPolicyError::MalformedHeader(
+                        "KDBX 3 end-of-header field must be empty",
+                    ));
+                }
+                end_seen = true;
+                break;
+            }
+            KDBX3_TRANSFORM_SEED_ID => {
+                if transform_seed_seen || value.len() != 32 {
+                    return Err(KdbxPolicyError::InvalidParameter(
+                        "KDBX 3 AES-KDF transform seed",
+                    ));
+                }
+                transform_seed_seen = true;
+            }
+            KDBX3_TRANSFORM_ROUNDS_ID => {
+                if rounds.is_some() || value.len() != 8 {
+                    return Err(KdbxPolicyError::InvalidParameter(
+                        "KDBX 3 AES-KDF transform rounds",
+                    ));
+                }
+                let bytes: [u8; 8] = value
+                    .try_into()
+                    .map_err(|_| KdbxPolicyError::InvalidParameter(
+                        "KDBX 3 AES-KDF transform rounds",
+                    ))?;
+                rounds = Some(u64::from_le_bytes(bytes));
+            }
+            _ => {}
+        }
+    }
+
+    if !end_seen || !transform_seed_seen {
+        return Err(KdbxPolicyError::MalformedHeader(
+            "required KDBX 3 header field missing",
+        ));
+    }
+    let rounds = rounds.ok_or(KdbxPolicyError::MalformedHeader(
+        "KDBX 3 transform rounds missing",
+    ))?;
+    if rounds == 0 {
+        return Err(KdbxPolicyError::InvalidParameter(
+            "KDBX 3 AES-KDF transform rounds",
+        ));
+    }
+    if rounds > policy.max_aes_kdf_rounds {
+        return Err(KdbxPolicyError::ParameterTooLarge {
+            parameter: "KDBX 3 AES-KDF rounds",
+            actual: rounds,
+            maximum: policy.max_aes_kdf_rounds,
+        });
     }
 
     Ok(())
@@ -470,6 +576,40 @@ mod tests {
         output.extend_from_slice(&4_u32.to_le_bytes());
         output.extend_from_slice(&HEADER_END_MARKER);
         output
+    }
+
+    fn kdbx3_header(rounds: u64) -> Vec<u8> {
+        let mut output = vec![
+            0x03, 0xD9, 0xA2, 0x9A, 0x67, 0xFB, 0x4B, 0xB5,
+            0x01, 0x00, 0x03, 0x00,
+            KDBX3_TRANSFORM_SEED_ID,
+        ];
+        output.extend_from_slice(&32_u16.to_le_bytes());
+        output.extend_from_slice(&[0x11_u8; 32]);
+        output.push(KDBX3_TRANSFORM_ROUNDS_ID);
+        output.extend_from_slice(&8_u16.to_le_bytes());
+        output.extend_from_slice(&rounds.to_le_bytes());
+        output.push(0);
+        output.extend_from_slice(&0_u16.to_le_bytes());
+        output
+    }
+
+    #[test]
+    fn accepts_reasonable_kdbx3_aes_kdf_rounds() {
+        let data = kdbx3_header(600_000);
+        assert!(validate_input(&data, &KdbxResourcePolicy::default()).is_ok());
+    }
+
+    #[test]
+    fn rejects_kdbx3_aes_kdf_rounds_above_policy() {
+        let data = kdbx3_header(50_000_001);
+        assert!(matches!(
+            validate_input(&data, &KdbxResourcePolicy::default()),
+            Err(KdbxPolicyError::ParameterTooLarge {
+                parameter: "KDBX 3 AES-KDF rounds",
+                ..
+            })
+        ));
     }
 
     #[test]
