@@ -11,12 +11,9 @@ Official YubiKit documentation describes Android USB and NFC discovery/connectio
 
 ## Version pinning gate
 
-The sources reviewed do not yet agree on one version:
-- Yubico's Android documentation/release notes surface a 3.4.0 release.
-- Maven Central metadata surfaced 3.2.0 for the Android artifact.
-- YubiKit modules are versioned as a set; do not mix module versions.
+Yubico's official release notes now identify **3.4.0 (released 2026-12-09)** as the newest documented release. The official SDK page explicitly says the SDK is versioned as a whole and modules with different version numbers must not be mixed. The 3.4.0 release includes meaningful robustness fixes: CTAPHID channel isolation/cancellation handling, bounded malformed NDEF handling, FIDO input validation, OATH parsing fixes, PIV malformed-data rejection, and explicit documentation that sessions/protocol classes are not thread-safe.
 
-Before adding Gradle dependencies, query Maven Central for the exact coordinates and metadata of every required module (android, yubiotp, and later fido, oath, piv, openpgp). Select only a version that exists for every required artifact and is compatible with the project's pinned Android Gradle Plugin, Gradle, JDK and minSdk. Record artifact checksums and licenses. If versions are not aligned, use the newest common published version rather than mixing versions.
+**Do not pin 3.4.0 yet.** The current evidence confirms the upstream release, but the prior Maven Central lookup was stale (it surfaced Android 3.2.0), and this turn has not independently verified that every required artifact (`android`, `yubiotp`, and later `fido`, `oath`, `piv`, `openpgp`) is published at 3.4.0. Before adding Gradle dependencies, verify each exact coordinate and version from Maven Central, record checksums/licenses, and check compatibility with the chosen Android Gradle Plugin, Gradle, JDK and minSdk. If any artifact is missing, choose the newest common published version; never mix module versions.
 
 ## Parallel workstreams
 
