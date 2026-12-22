@@ -61,6 +61,8 @@ pub fn parse_database_from_reader<R: std::io::Read>(
     key: DatabaseKey,
     policy: &KdbxResourcePolicy,
 ) -> Result<keepass::Database, VaultOpenError> {
+    use std::io::Read as _;
+
     let read_limit = policy.max_input_bytes.saturating_add(1);
     let read_limit = u64::try_from(read_limit).unwrap_or(u64::MAX);
     let mut limited_reader = reader.take(read_limit);
@@ -115,7 +117,10 @@ impl VaultState {
 
 #[cfg(test)]
 mod tests {
-    use super::{DatabaseKey, VaultState, parse_database};
+    use super::{
+        DatabaseKey, KdbxPolicyError, KdbxResourcePolicy, VaultOpenError, VaultState,
+        parse_database, parse_database_from_reader,
+    };
 
     #[test]
     fn rejects_empty_database_without_panicking() {
@@ -125,6 +130,20 @@ mod tests {
     #[test]
     fn rejects_short_header_without_panicking() {
         assert!(parse_database(&[0_u8; 12], DatabaseKey::new()).is_err());
+    }
+
+    #[test]
+    fn reader_rejects_oversized_input_before_parser_invocation() {
+        let policy = KdbxResourcePolicy {
+            max_input_bytes: 12,
+            ..KdbxResourcePolicy::default()
+        };
+        let input = std::io::Cursor::new(vec![0_u8; 13]);
+        let result = parse_database_from_reader(input, DatabaseKey::new(), &policy);
+        assert!(matches!(
+            result,
+            Err(VaultOpenError::Policy(KdbxPolicyError::InputTooLarge { .. }))
+        ));
     }
 
     #[test]
