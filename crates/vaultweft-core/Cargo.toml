@@ -6,7 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-keepass = { version = "=0.18.9", default-features = false }
+keepass = { version = "=0.18.9", default-features = false, features = ["save_kdbx4"] }
 
 [lints]
 workspace = true

@@ -7,13 +7,15 @@
 pub use keepass::Database;
 /// Upstream key container. Callers own credential collection and lifetime.
 pub use keepass::DatabaseKey;
+/// Error returned when a KDBX database cannot be opened or parsed.
+pub use keepass::db::DatabaseOpenError;
 
 /// Parse a KeePass database from bytes using an already-constructed key.
 ///
 /// This is deliberately read-only. The upstream engine's KDBX 4.1 writer is
 /// experimental and may discard fields it does not model; Vaultweft does not
 /// expose that writer until interoperability and preservation tests pass.
-pub fn parse_database(bytes: &[u8], key: DatabaseKey) -> Result<Database, impl std::error::Error> {
+pub fn parse_database(bytes: &[u8], key: DatabaseKey) -> Result<Database, DatabaseOpenError> {
     Database::parse(bytes, key)
 }
 
