@@ -82,3 +82,40 @@ impl Compression for GZipCompression {
         Ok(res)
     }
 }
+
+
+#[cfg(test)]
+mod bounded_decompression_tests {
+    use super::{Compression, GZipCompression, NoCompression};
+
+    const GZIP_PAYLOAD: &[u8] = &[
+        31, 139, 8, 0, 0, 0, 0, 0, 2, 255, 43, 75, 44, 205, 41, 41, 79, 77, 43, 81, 72, 202,
+        47, 205, 75, 73, 77, 81, 72, 73, 77, 206, 207, 45, 40, 74, 45, 46, 206, 204, 207, 83,
+        40, 74, 77, 135, 49, 203, 6, 90, 41, 0, 121, 115, 43, 187, 172, 0, 0, 0,
+    ];
+
+    #[test]
+    fn gzip_decompression_accepts_output_at_limit() {
+        let output = GZipCompression
+            .decompress_with_limit(GZIP_PAYLOAD, 172)
+            .expect("payload exactly at the limit should be accepted");
+        assert_eq!(output.len(), 172);
+    }
+
+    #[test]
+    fn gzip_decompression_rejects_output_over_limit() {
+        let error = GZipCompression
+            .decompress_with_limit(GZIP_PAYLOAD, 171)
+            .expect_err("payload over the limit must be rejected");
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn uncompressed_payload_is_checked_before_copying() {
+        assert!(NoCompression.decompress_with_limit(b"1234", 4).is_ok());
+        let error = NoCompression
+            .decompress_with_limit(b"12345", 4)
+            .expect_err("oversized uncompressed payload must be rejected");
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    }
+}
