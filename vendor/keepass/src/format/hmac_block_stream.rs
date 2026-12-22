@@ -9,6 +9,7 @@ pub const HMAC_KEY_END: [u8; 1] = hex!("01");
 pub(crate) fn read_hmac_block_stream(
     data: &[u8],
     key: &GenericArray<u8, U64>,
+    max_output_bytes: usize,
 ) -> Result<Vec<u8>, BlockStreamError> {
     // keepassxc src/streams/HmacBlockStream.cpp
 
@@ -18,14 +19,13 @@ pub(crate) fn read_hmac_block_stream(
     let mut block_index: u64 = 0;
 
     while pos < data.len() {
-        let hmac = data.get(pos..(pos + 32)).ok_or(BlockStreamError::Eof)?;
-        let size_bytes = data
-            .get((pos + 32)..(pos + 36))
-            .ok_or(BlockStreamError::Eof)?;
+        let hmac_end = pos.checked_add(32).ok_or(BlockStreamError::Eof)?;
+        let size_end = hmac_end.checked_add(4).ok_or(BlockStreamError::Eof)?;
+        let hmac = data.get(pos..hmac_end).ok_or(BlockStreamError::Eof)?;
+        let size_bytes = data.get(hmac_end..size_end).ok_or(BlockStreamError::Eof)?;
         let size = LittleEndian::read_u32(size_bytes) as usize;
-        let block = data
-            .get((pos + 36)..(pos + 36 + size))
-            .ok_or(BlockStreamError::Eof)?;
+        let block_end = size_end.checked_add(size).ok_or(BlockStreamError::Eof)?;
+        let block = data.get(size_end..block_end).ok_or(BlockStreamError::Eof)?;
 
         // verify block hmac
         let hmac_block_key = get_hmac_block_key(block_index, key);
@@ -42,13 +42,26 @@ pub(crate) fn read_hmac_block_stream(
             return Err(BlockStreamError::BlockHashMismatch { block_index });
         }
 
-        pos += 36 + size;
-        block_index += 1;
+        pos = block_end;
+        block_index = block_index.checked_add(1).ok_or(BlockStreamError::Eof)?;
 
         if size == 0 {
             break;
         }
 
+        let new_len = out
+            .len()
+            .checked_add(size)
+            .ok_or(BlockStreamError::OutputTooLarge {
+                maximum: max_output_bytes,
+            })?;
+        if new_len > max_output_bytes {
+            return Err(BlockStreamError::OutputTooLarge {
+                maximum: max_output_bytes,
+            });
+        }
+        out.try_reserve(size)
+            .map_err(|_| BlockStreamError::AllocationFailed)?;
         out.extend_from_slice(block);
     }
 
@@ -133,4 +146,60 @@ pub enum BlockStreamError {
     /// data may be incomplete or corrupted.
     #[error("unexpected end of file")]
     Eof,
+
+    /// The verified blocks would exceed the configured aggregate output limit.
+    #[error("HMAC block stream exceeds the configured output limit of {maximum} bytes")]
+    OutputTooLarge { maximum: usize },
+
+    /// Memory allocation for a verified block failed.
+    #[error("unable to allocate memory for HMAC block stream")]
+    AllocationFailed,
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod bounded_block_stream_tests {
+    use super::*;
+    fn authenticated_stream(block: &[u8]) -> (Vec<u8>, GenericArray<u8, U64>) {
+        let key = GenericArray::<u8, U64>::default();
+        let size_bytes = u32::try_from(block.len())
+            .expect("test block length fits u32")
+            .to_le_bytes();
+        let block_key = get_hmac_block_key(0, &key);
+        let index = 0_u64.to_le_bytes();
+        let hmac = crate::crypt::calculate_hmac(&[&index, &size_bytes, block], &block_key)
+            .expect("valid HMAC key");
+
+        let mut stream = Vec::new();
+        stream.extend_from_slice(hmac.as_slice());
+        stream.extend_from_slice(&size_bytes);
+        stream.extend_from_slice(block);
+        (stream, key)
+    }
+
+    #[test]
+    fn accepts_authenticated_blocks_at_aggregate_limit() {
+        let (stream, key) = authenticated_stream(b"four");
+        let output = read_hmac_block_stream(&stream, &key, 4)
+            .expect("authenticated output at the limit should be accepted");
+        assert_eq!(output, b"four");
+    }
+
+    #[test]
+    fn rejects_authenticated_blocks_over_aggregate_limit() {
+        let (stream, key) = authenticated_stream(b"four");
+        assert!(matches!(
+            read_hmac_block_stream(&stream, &key, 3),
+            Err(BlockStreamError::OutputTooLarge { maximum: 3 })
+        ));
+    }
+
+    #[test]
+    fn rejects_truncated_block_headers_without_panicking() {
+        let key = GenericArray::<u8, U64>::default();
+        assert!(matches!(
+            read_hmac_block_stream(&[0_u8; 35], &key, 16),
+            Err(BlockStreamError::Eof)
+        ));
+    }
 }

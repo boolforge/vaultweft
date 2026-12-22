@@ -122,10 +122,14 @@ pub(crate) fn decrypt_kdbx4(
     }
 
     // read encrypted payload from hmac-verified block stream
-    let payload_encrypted = hmac_block_stream::read_hmac_block_stream(hmac_block_stream, &hmac_key)
-        .map_err(|e| {
-            DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::BlockStream(e)))
-        })?;
+    let payload_encrypted = hmac_block_stream::read_hmac_block_stream(
+        hmac_block_stream,
+        &hmac_key,
+        crate::compression::MAX_DECOMPRESSED_BYTES,
+    )
+    .map_err(|e| {
+        DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::BlockStream(e)))
+    })?;
 
     // Decrypt and decompress encrypted payload
     let payload_compressed = outer_header
@@ -136,7 +140,10 @@ pub(crate) fn decrypt_kdbx4(
     let payload = outer_header
         .compression_config
         .get_compression()
-        .decompress(&payload_compressed)?;
+        .decompress_with_limit(
+            &payload_compressed,
+            crate::compression::MAX_DECOMPRESSED_BYTES,
+        )?;
 
     // KDBX4 has inner header, too - parse it
     let (header_attachments, inner_header, body_start) =
