@@ -18,6 +18,8 @@ pub enum VaultOpenError {
     Policy(KdbxPolicyError),
     /// The upstream parser rejected the database.
     Upstream(keepass::db::DatabaseOpenError),
+    /// Reading the database stream failed.
+    Io(std::io::Error),
 }
 
 impl std::fmt::Display for VaultOpenError {
@@ -25,6 +27,7 @@ impl std::fmt::Display for VaultOpenError {
         match self {
             Self::Policy(error) => write!(formatter, "KDBX resource policy: {error}"),
             Self::Upstream(error) => write!(formatter, "KDBX parser: {error}"),
+            Self::Io(error) => write!(formatter, "KDBX input read failed: {error}"),
         }
     }
 }
@@ -34,6 +37,7 @@ impl std::error::Error for VaultOpenError {
         match self {
             Self::Policy(error) => Some(error),
             Self::Upstream(error) => Some(error),
+            Self::Io(error) => Some(error),
         }
     }
 }
@@ -44,6 +48,33 @@ impl std::error::Error for VaultOpenError {
 /// Argon2 iterations at 10, parallelism at 8, and AES-KDF rounds at 50 million.
 pub fn parse_database(bytes: &[u8], key: DatabaseKey) -> Result<keepass::Database, VaultOpenError> {
     parse_database_with_policy(bytes, key, &KdbxResourcePolicy::default())
+}
+
+/// Read and parse a KeePass database from a stream without reading beyond
+/// the configured input limit.
+///
+/// The complete bounded file is still buffered because the upstream parser
+/// currently accepts a byte slice, but oversized streams are rejected before
+/// the excess bytes are allocated.
+pub fn parse_database_from_reader<R: std::io::Read>(
+    reader: R,
+    key: DatabaseKey,
+    policy: &KdbxResourcePolicy,
+) -> Result<keepass::Database, VaultOpenError> {
+    let read_limit = policy.max_input_bytes.saturating_add(1);
+    let read_limit = u64::try_from(read_limit).unwrap_or(u64::MAX);
+    let mut limited_reader = reader.take(read_limit);
+    let mut bytes = Vec::new();
+    limited_reader
+        .read_to_end(&mut bytes)
+        .map_err(VaultOpenError::Io)?;
+    if bytes.len() > policy.max_input_bytes {
+        return Err(VaultOpenError::Policy(KdbxPolicyError::InputTooLarge {
+            actual: bytes.len(),
+            maximum: policy.max_input_bytes,
+        }));
+    }
+    parse_database_with_policy(&bytes, key, policy)
 }
 
 /// Parse a KeePass database with an explicit resource policy.
