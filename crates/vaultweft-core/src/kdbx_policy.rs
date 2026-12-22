@@ -152,7 +152,6 @@ pub(crate) fn validate_input(
 
     let mut position = 12_usize;
     let mut kdf_seen = false;
-    let mut end_seen = false;
 
     loop {
         if position > policy.max_header_bytes {
@@ -192,7 +191,6 @@ pub(crate) fn validate_input(
                     "invalid end-of-header marker",
                 ));
             }
-            end_seen = true;
             break;
         }
 
@@ -210,7 +208,7 @@ pub(crate) fn validate_input(
         }
     }
 
-    if !end_seen || !kdf_seen {
+    if !kdf_seen {
         return Err(KdbxPolicyError::MalformedHeader(
             "required header field missing",
         ));
@@ -223,7 +221,6 @@ fn validate_kdbx3_header(data: &[u8], policy: &KdbxResourcePolicy) -> Result<(),
     let mut position = 12_usize;
     let mut transform_seed_seen = false;
     let mut rounds = None;
-    let mut end_seen = false;
 
     loop {
         if position > policy.max_header_bytes {
@@ -275,7 +272,6 @@ fn validate_kdbx3_header(data: &[u8], policy: &KdbxResourcePolicy) -> Result<(),
                         "KDBX 3 end-of-header field must be empty",
                     ));
                 }
-                end_seen = true;
                 break;
             }
             KDBX3_TRANSFORM_SEED_ID => {
@@ -301,7 +297,7 @@ fn validate_kdbx3_header(data: &[u8], policy: &KdbxResourcePolicy) -> Result<(),
         }
     }
 
-    if !end_seen || !transform_seed_seen {
+    if !transform_seed_seen {
         return Err(KdbxPolicyError::MalformedHeader(
             "required KDBX 3 header field missing",
         ));
