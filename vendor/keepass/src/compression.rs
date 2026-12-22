@@ -1,3 +1,4 @@
+use std::convert::TryFrom;
 use flate2::read::GzDecoder;
 #[cfg(feature = "save_kdbx4")]
 use flate2::write::GzEncoder;
