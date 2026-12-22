@@ -10,8 +10,9 @@ This file is the source of truth for what exists. A roadmap item is not a suppor
 - [ ] Android Gradle project and reproducible Android build.
 - [ ] UniFFI Android proof-of-concept.
 - [ ] NFC IsoDep and USB Host transport prototypes.
-- [x] Read-only KDB/KDBX parser adapter using pinned `keepass` 0.18.9 (KDBX 4.1 writing remains disabled).
-- [ ] Full KDBX interoperability and safe write/round-trip implementation.
+- [x] Pinned `keepass` 0.18.9 parser integration for KDB/KDBX3/KDBX4.
+- [x] KDBX 4.1 parser fixture from KeePassXC and experimental writer round-trip tests (writer feature enabled only for test builds).
+- [ ] Production KDBX writer approval: full compatibility matrix, unknown-field preservation, independent KeePass/KeePassXC validation, fuzzing and atomic storage.
 - [ ] YubiKey OTP challenge-response interoperability tests.
 - [ ] Secret-lifetime and zeroization review.
 - [ ] OATH, FIDO2/CTAP2, PIV, and OpenPGP integrations.
