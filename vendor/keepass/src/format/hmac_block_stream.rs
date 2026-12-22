@@ -155,3 +155,51 @@ pub enum BlockStreamError {
     #[error("unable to allocate memory for HMAC block stream")]
     AllocationFailed,
 }
+
+
+#[cfg(test)]
+mod bounded_block_stream_tests {
+    use super::*;
+    use hybrid_array::Array;
+
+    fn authenticated_stream(block: &[u8]) -> (Vec<u8>, GenericArray<u8, U64>) {
+        let key = GenericArray::<u8, U64>::default();
+        let size_bytes = (block.len() as u32).to_le_bytes();
+        let block_key = get_hmac_block_key(0, &key);
+        let index = 0_u64.to_le_bytes();
+        let hmac = crate::crypt::calculate_hmac(&[&index, &size_bytes, block], &block_key)
+            .expect("valid HMAC key");
+
+        let mut stream = Vec::new();
+        stream.extend_from_slice(hmac.as_slice());
+        stream.extend_from_slice(&size_bytes);
+        stream.extend_from_slice(block);
+        (stream, key)
+    }
+
+    #[test]
+    fn accepts_authenticated_blocks_at_aggregate_limit() {
+        let (stream, key) = authenticated_stream(b"four");
+        let output = read_hmac_block_stream(&stream, &key, 4)
+            .expect("authenticated output at the limit should be accepted");
+        assert_eq!(output, b"four");
+    }
+
+    #[test]
+    fn rejects_authenticated_blocks_over_aggregate_limit() {
+        let (stream, key) = authenticated_stream(b"four");
+        assert!(matches!(
+            read_hmac_block_stream(&stream, &key, 3),
+            Err(BlockStreamError::OutputTooLarge { maximum: 3 })
+        ));
+    }
+
+    #[test]
+    fn rejects_truncated_block_headers_without_panicking() {
+        let key = GenericArray::<u8, U64>::default();
+        assert!(matches!(
+            read_hmac_block_stream(&[0_u8; 35], &key, 16),
+            Err(BlockStreamError::Eof)
+        ));
+    }
+}
