@@ -11,7 +11,8 @@ This file is the source of truth for what exists. A roadmap item is not a suppor
 - [ ] UniFFI Android proof-of-concept.
 - [ ] NFC IsoDep and USB Host transport prototypes.
 - [x] Pinned `keepass` 0.18.9 parser integration for KDB/KDBX3/KDBX4.
-- [x] KDBX 4.1 parser fixture from KeePassXC and experimental writer round-trip tests (writer feature enabled only for test builds).
+- [x] KDBX 4.1 parser fixture from KeePassXC, upstream 4.1 semantic-feature suite and experimental writer round-trip tests (writer feature enabled only for test builds).
+- [x] KDBX 4.1 compatibility/preservation gate documented in `docs/research/kdbx41-validation.md`.
 - [ ] Production KDBX writer approval: full compatibility matrix, unknown-field preservation, independent KeePass/KeePassXC validation, fuzzing and atomic storage.
 - [ ] YubiKey OTP challenge-response interoperability tests.
 - [ ] Secret-lifetime and zeroization review.
