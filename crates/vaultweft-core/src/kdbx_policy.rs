@@ -16,16 +16,13 @@ const TYPE_U64: u8 = 0x05;
 const TYPE_BYTES: u8 = 0x42;
 
 const AES_KDF_UUID: [u8; 16] = [
-    0xC9, 0xD9, 0xF3, 0x9A, 0x62, 0x8A, 0x44, 0x60,
-    0xBF, 0x74, 0x0D, 0x08, 0xC1, 0x8A, 0x4F, 0xEA,
+    0xC9, 0xD9, 0xF3, 0x9A, 0x62, 0x8A, 0x44, 0x60, 0xBF, 0x74, 0x0D, 0x08, 0xC1, 0x8A, 0x4F, 0xEA,
 ];
 const ARGON2D_UUID: [u8; 16] = [
-    0xEF, 0x63, 0x6D, 0xDF, 0x8C, 0x29, 0x44, 0x4B,
-    0x91, 0xF7, 0xA9, 0xA4, 0x03, 0xE3, 0x0A, 0x0C,
+    0xEF, 0x63, 0x6D, 0xDF, 0x8C, 0x29, 0x44, 0x4B, 0x91, 0xF7, 0xA9, 0xA4, 0x03, 0xE3, 0x0A, 0x0C,
 ];
 const ARGON2ID_UUID: [u8; 16] = [
-    0x9E, 0x29, 0x8B, 0x19, 0x56, 0xDB, 0x47, 0x73,
-    0xB2, 0x3D, 0xFC, 0x3E, 0xC6, 0xF0, 0xA1, 0xE6,
+    0x9E, 0x29, 0x8B, 0x19, 0x56, 0xDB, 0x47, 0x73, 0xB2, 0x3D, 0xFC, 0x3E, 0xC6, 0xF0, 0xA1, 0xE6,
 ];
 
 /// Local resource budget for opening KDBX files.
@@ -93,15 +90,25 @@ impl fmt::Display for KdbxPolicyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InputTooLarge { actual, maximum } => {
-                write!(f, "KDBX input is {actual} bytes; policy maximum is {maximum}")
+                write!(
+                    f,
+                    "KDBX input is {actual} bytes; policy maximum is {maximum}"
+                )
             }
             Self::MalformedHeader(reason) => write!(f, "malformed KDBX header: {reason}"),
             Self::MalformedVariantDictionary(reason) => {
                 write!(f, "malformed KDBX KDF dictionary: {reason}")
             }
             Self::UnsupportedKdf => write!(f, "KDBX KDF is not supported by the resource policy"),
-            Self::ParameterTooLarge { parameter, actual, maximum } => {
-                write!(f, "KDBX {parameter} value {actual} exceeds policy maximum {maximum}")
+            Self::ParameterTooLarge {
+                parameter,
+                actual,
+                maximum,
+            } => {
+                write!(
+                    f,
+                    "KDBX {parameter} value {actual} exceeds policy maximum {maximum}"
+                )
             }
             Self::InvalidParameter(parameter) => {
                 write!(f, "KDBX KDF parameter {parameter} is invalid")
@@ -145,11 +152,13 @@ pub(crate) fn validate_input(
 
     loop {
         if position > policy.max_header_bytes {
-            return Err(KdbxPolicyError::MalformedHeader("header exceeds policy limit"));
+            return Err(KdbxPolicyError::MalformedHeader(
+                "header exceeds policy limit",
+            ));
         }
-        let field_id = *data
-            .get(position)
-            .ok_or(KdbxPolicyError::MalformedHeader("missing end-of-header field"))?;
+        let field_id = *data.get(position).ok_or(KdbxPolicyError::MalformedHeader(
+            "missing end-of-header field",
+        ))?;
         let length_start = position
             .checked_add(1)
             .ok_or(KdbxPolicyError::MalformedHeader("header offset overflow"))?;
@@ -164,7 +173,9 @@ pub(crate) fn validate_input(
             .checked_add(field_length)
             .ok_or(KdbxPolicyError::MalformedHeader("field length overflow"))?;
         if value_end > data.len() || value_end > policy.max_header_bytes {
-            return Err(KdbxPolicyError::MalformedHeader("field exceeds available header bytes"));
+            return Err(KdbxPolicyError::MalformedHeader(
+                "field exceeds available header bytes",
+            ));
         }
         let value = data
             .get(value_start..value_end)
@@ -173,7 +184,9 @@ pub(crate) fn validate_input(
 
         if field_id == HEADER_END_ID {
             if value != HEADER_END_MARKER {
-                return Err(KdbxPolicyError::MalformedHeader("invalid end-of-header marker"));
+                return Err(KdbxPolicyError::MalformedHeader(
+                    "invalid end-of-header marker",
+                ));
             }
             end_seen = true;
             break;
@@ -194,7 +207,9 @@ pub(crate) fn validate_input(
     }
 
     if !end_seen || !kdf_seen {
-        return Err(KdbxPolicyError::MalformedHeader("required header field missing"));
+        return Err(KdbxPolicyError::MalformedHeader(
+            "required header field missing",
+        ));
     }
 
     Ok(())
@@ -204,8 +219,9 @@ fn validate_kdf_dictionary(
     data: &[u8],
     policy: &KdbxResourcePolicy,
 ) -> Result<(), KdbxPolicyError> {
-    let version = read_u16(data, 0)
-        .ok_or(KdbxPolicyError::MalformedVariantDictionary("missing version"))?;
+    let version = read_u16(data, 0).ok_or(KdbxPolicyError::MalformedVariantDictionary(
+        "missing version",
+    ))?;
     if (version >> 8) as u8 != VARIANT_DICTIONARY_MAJOR {
         return Err(KdbxPolicyError::MalformedVariantDictionary(
             "unsupported major version",
@@ -218,7 +234,9 @@ fn validate_kdf_dictionary(
     loop {
         let value_type = *data
             .get(position)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary("missing terminator"))?;
+            .ok_or(KdbxPolicyError::MalformedVariantDictionary(
+                "missing terminator",
+            ))?;
         position += 1;
 
         if value_type == 0 {
@@ -230,15 +248,19 @@ fn validate_kdf_dictionary(
             break;
         }
 
-        let key_length = read_u32(data, position)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary("truncated key length"))?
-            as usize;
+        let key_length = read_u32(data, position).ok_or(
+            KdbxPolicyError::MalformedVariantDictionary("truncated key length"),
+        )? as usize;
         position = position
             .checked_add(4)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary("key offset overflow"))?;
+            .ok_or(KdbxPolicyError::MalformedVariantDictionary(
+                "key offset overflow",
+            ))?;
         let key_end = position
             .checked_add(key_length)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary("key length overflow"))?;
+            .ok_or(KdbxPolicyError::MalformedVariantDictionary(
+                "key length overflow",
+            ))?;
         let key_bytes = data
             .get(position..key_end)
             .ok_or(KdbxPolicyError::MalformedVariantDictionary("truncated key"))?;
@@ -246,18 +268,22 @@ fn validate_kdf_dictionary(
             .map_err(|_| KdbxPolicyError::MalformedVariantDictionary("key is not UTF-8"))?;
         position = key_end;
 
-        let value_length = read_u32(data, position)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary("truncated value length"))?
-            as usize;
+        let value_length = read_u32(data, position).ok_or(
+            KdbxPolicyError::MalformedVariantDictionary("truncated value length"),
+        )? as usize;
         position = position
             .checked_add(4)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary("value offset overflow"))?;
-        let value_end = position
-            .checked_add(value_length)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary("value length overflow"))?;
+            .ok_or(KdbxPolicyError::MalformedVariantDictionary(
+                "value offset overflow",
+            ))?;
+        let value_end = position.checked_add(value_length).ok_or(
+            KdbxPolicyError::MalformedVariantDictionary("value length overflow"),
+        )?;
         let value = data
             .get(position..value_end)
-            .ok_or(KdbxPolicyError::MalformedVariantDictionary("truncated value"))?;
+            .ok_or(KdbxPolicyError::MalformedVariantDictionary(
+                "truncated value",
+            ))?;
         position = value_end;
 
         if values.insert(key, (value_type, value)).is_some() {
@@ -338,10 +364,7 @@ fn validate_kdf_dictionary(
     Err(KdbxPolicyError::UnsupportedKdf)
 }
 
-fn typed_bytes<'a>(
-    values: &'a VariantValues<'a>,
-    key: &str,
-) -> Result<&'a [u8], KdbxPolicyError> {
+fn typed_bytes<'a>(values: &'a VariantValues<'a>, key: &str) -> Result<&'a [u8], KdbxPolicyError> {
     let (value_type, value) = values
         .get(key)
         .copied()
@@ -427,8 +450,18 @@ mod tests {
 
     fn kdbx4_header(dictionary: &[u8]) -> Vec<u8> {
         let mut output = vec![
-            0x03, 0xD9, 0xA2, 0x9A, 0x67, 0xFB, 0x4B, 0xB5,
-            0x01, 0x00, 0x04, 0x00,
+            0x03,
+            0xD9,
+            0xA2,
+            0x9A,
+            0x67,
+            0xFB,
+            0x4B,
+            0xB5,
+            0x01,
+            0x00,
+            0x04,
+            0x00,
             HEADER_KDF_PARAMS_ID,
         ];
         output.extend_from_slice(&(dictionary.len() as u32).to_le_bytes());
