@@ -5,14 +5,20 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A push to a PR branch triggers both push and pull_request events. Use the
+# source branch as the shared key so only one run for that branch stays active.
+concurrency:
+  group: rust-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
-
 
 jobs:
   quality:
     name: Format, test and lint
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install Rust
