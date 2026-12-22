@@ -1,0 +1,50 @@
+name: Bootstrap verified Gradle wrapper
+
+on:
+  push:
+    branches:
+      - "feat/android-app-shell"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-wrapper-bootstrap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wrapper:
+    if: github.repository == 'boolforge/vaultweft' && github.ref == 'refs/heads/feat/android-app-shell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platforms;android-37 build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.9.3"
+          cache-provider: basic
+      - name: Generate checksum-pinned wrapper
+        run: |
+          gradle wrapper \
+            --gradle-version 9.9.3 \
+            --distribution-type bin \
+            --gradle-distribution-sha256-sum 4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
+      - name: Validate wrapper and build Android app
+        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
+      - name: Commit wrapper
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+          git commit -m "build: add checksum-verified Gradle 9.9.3 wrapper"
+          git push
