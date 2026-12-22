@@ -99,7 +99,7 @@ def inspect_workflow(path: Path) -> None:
             fail(f"{path.relative_to(ROOT)}: job {job!r} needs a positive timeout-minutes")
 
     for number, line in enumerate(lines, start=1):
-        match = re.match(r"^\s*uses:\s*([^\s#]+)", line)
+        match = re.match(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)", line)
         if not match:
             continue
         action = match.group(1)
