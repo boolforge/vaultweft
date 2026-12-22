@@ -241,7 +241,9 @@ fn validate_kdbx3_header(data: &[u8], policy: &KdbxResourcePolicy) -> Result<(),
             ))?;
         let length_end = length_start
             .checked_add(2)
-            .ok_or(KdbxPolicyError::MalformedHeader("KDBX 3 header offset overflow"))?;
+            .ok_or(KdbxPolicyError::MalformedHeader(
+                "KDBX 3 header offset overflow",
+            ))?;
         let length_bytes: [u8; 2] = data
             .get(length_start..length_end)
             .ok_or(KdbxPolicyError::MalformedHeader(
