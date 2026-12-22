@@ -13,7 +13,7 @@ This file is the source of truth for what exists. A roadmap item is not a suppor
 - [x] Pinned `keepass` 0.18.9 parser integration for KDB/KDBX3/KDBX4.
 - [x] KDBX 4.1 parser fixture from KeePassXC, upstream 4.1 semantic-feature suite and experimental writer round-trip tests (writer feature enabled only for test builds).
 - [x] KDBX 4.1 compatibility/preservation gate documented in `docs/research/kdbx41-validation.md`.
-- [x] Preflight KDBX 4.x KDF resource caps before upstream key derivation; bounded GZip decompression and block-stream aggregation remain open in issue #15.
+- [x] Preflight KDBX 3/4 KDF resource caps before upstream key derivation and provide a size-bounded reader API; bounded GZip decompression and block-stream aggregation remain open in issue #15.
 - [ ] Production KDBX writer approval: full compatibility matrix, unknown-field preservation, independent KeePass/KeePassXC validation, fuzzing and atomic storage.
 - [ ] YubiKey OTP challenge-response interoperability tests.
 - [ ] Secret-lifetime and zeroization review.
