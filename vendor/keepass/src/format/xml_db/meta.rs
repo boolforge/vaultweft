@@ -1037,4 +1037,49 @@ mod tests {
             parse_datetime("2023-10-05T12:34:56")
         );
     }
+
+    #[test]
+    fn master_key_change_force_once_is_distinct_and_roundtrips() {
+        for (literal, expected) in [
+            ("True", true),
+            ("true", true),
+            ("1", true),
+            ("False", false),
+            ("false", false),
+            ("0", false),
+        ] {
+            let xml = format!(
+                "<Meta><MasterKeyChangeForce>30</MasterKeyChangeForce>\
+                 <MasterKeyChangeForceOnce>{literal}</MasterKeyChangeForceOnce></Meta>"
+            );
+            let parsed: Meta = quick_xml::de::from_str(&xml).unwrap();
+
+            assert_eq!(parsed.master_key_change_force, Some(30));
+            assert_eq!(parsed.master_key_change_force_once, Some(expected));
+
+            let db_meta: crate::db::Meta = parsed.into();
+            assert_eq!(db_meta.master_key_change_force, Some(30));
+            assert_eq!(db_meta.master_key_change_force_once, Some(expected));
+
+            #[cfg(feature = "save_kdbx4")]
+            {
+                let serialized_meta: Meta = db_meta.into();
+                let serialized = quick_xml::se::to_string(&serialized_meta).unwrap();
+                assert!(serialized.contains("<MasterKeyChangeForce>30</MasterKeyChangeForce>"));
+                assert!(serialized.contains(if expected {
+                    "<MasterKeyChangeForceOnce>True</MasterKeyChangeForceOnce>"
+                } else {
+                    "<MasterKeyChangeForceOnce>False</MasterKeyChangeForceOnce>"
+                }));
+
+                let reparsed: Meta = quick_xml::de::from_str(&serialized).unwrap();
+                assert_eq!(reparsed.master_key_change_force, Some(30));
+                assert_eq!(reparsed.master_key_change_force_once, Some(expected));
+            }
+        }
+
+        let absent: Meta = quick_xml::de::from_str("<Meta></Meta>").unwrap();
+        assert_eq!(absent.master_key_change_force_once, None);
+    }
+
 }
