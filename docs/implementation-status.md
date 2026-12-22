@@ -8,10 +8,11 @@ This file is the source of truth for what exists. A roadmap item is not a suppor
 - [x] Minimal Cargo workspace and platform-independent core crate.
 - [x] Rust formatting, tests, and Clippy CI workflow.
 - [x] Native Android Gradle project, checksum-pinned wrapper, Compose shell and reproducible debug build.
-- [x] Android SAF document selection and metadata display; content is not yet read or decrypted.
-- [ ] UniFFI Android proof-of-concept and Rust library loading.
+- [x] Android SAF database and optional key-file selection, bounded streaming reads, and credential entry.
+- [ ] UniFFI Android runtime integration. Compose now calls the generated API for password/key-file opening, entry listing, explicit password reveal and lock. Gradle generates bindings and packages arm64-v8a/x86_64 with JNA. Android instrumentation now exercises KDBX 3/4.1 fixtures and wrong-password rejection through UniFFI; emulator CI for the current UI revision must pass. Provider-backed SAF end-to-end tests, lifecycle/inactivity handling and real-device verification remain open.
 - [ ] NFC IsoDep and USB Host transport prototypes.
 - [x] Pinned, vendored keepass-rs 0.18.9 parser integration for KDB/KDBX3/KDBX4.
+- [x] Narrow UniFFI Rust API delegates password/keyfile opening and entry metadata to the upstream parser; explicit password retrieval uses a Rust-owned SecretBytes object with scalar byte access to avoid an unzeroized temporary Rust Vec; its internal buffer is zeroized on drop and Kotlin must wipe its assembled ByteArray. The vendored upstream Value<T> also zeroizes unprotected entry-field and attachment values on drop; the workspace has a regression test for this behavior. No second KDBX data model or cryptography implementation.
 - [x] KDBX 4.1 parser fixture from KeePassXC, upstream 4.1 semantic-feature suite and experimental writer round-trip tests (writer feature enabled only for test builds).
 - [x] KDBX 4.1 independent KeePassXC CLI reader test and Android ARM64 core compilation.
 - [x] KDBX 4.1 compatibility/preservation gate documented in docs/research/kdbx41-validation.md.

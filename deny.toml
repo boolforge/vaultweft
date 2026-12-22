@@ -15,6 +15,10 @@ highlight = "all"
 skip = [
     { crate = "base64@0.22.1", reason = "rust-argon2 3.0.0 requires base64 0.22; keepass uses 0.23" },
     { crate = "syn@2.0.119", reason = "proc-macro ecosystem dependencies currently require syn 2 and syn 3" },
+    { crate = "windows-link@0.2.1", reason = "Windows-only transitive dependency retained by rustix/tempfile through UniFFI; no compatible single version satisfies both upstream constraints" },
+    { crate = "windows-link@0.101.0", reason = "Windows-only transitive dependency retained by rustix/tempfile through UniFFI; no compatible single version satisfies both upstream constraints" },
+    { crate = "windows-sys@0.61.2", reason = "Windows-only transitive dependency retained by rustix/tempfile through UniFFI; no compatible single version satisfies both upstream constraints" },
+    { crate = "windows-sys@0.101.0", reason = "Windows-only transitive dependency retained by rustix/tempfile through UniFFI; no compatible single version satisfies both upstream constraints" },
 ]
 
 [licenses]
@@ -23,6 +27,7 @@ allow = [
     "AGPL-3.0-or-later",
     "Apache-2.0",
     "MIT",
+    "MPL-2.0",
     "Unicode-3.0",
     "Zlib",
 ]
