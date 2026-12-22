@@ -1,0 +1,32 @@
+name: KDBX engine compatibility probe
+
+on:
+  push:
+    branches:
+      - "spike/kdbx-engine-ci-probe"
+  pull_request:
+    paths:
+      - ".github/workflows/kdbx-engine-probe.yml"
+      - "scripts/probe-kdbx-engine.sh"
+      - "docs/research/kdbx-engine-comparison.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kdbx-probe-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Probe upstream KeePass releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Probe host and Android ARM64 compatibility
+        run: bash scripts/probe-kdbx-engine.sh
