@@ -79,7 +79,7 @@ argon2 = { version = "=$argon_version", default-features = false, features = ["a
 chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc"] }
 aes-gcm = { version = "=0.11.1", default-features = false, features = ["alloc"] }
 EOF
-  echo "This is a compile-only compatibility probe; no production API or parameters are selected." > "$probe_dir/src/lib.rs"
+  printf "%s\n" "// Compile-only compatibility probe; no production API or parameters are selected." > "$probe_dir/src/lib.rs"
 
   echo "=== RustCrypto Argon2 $argon_version with Rust $toolchain: generate isolated lockfile ==="
   rustup run "$toolchain" cargo generate-lockfile --manifest-path "$probe_dir/Cargo.toml"
