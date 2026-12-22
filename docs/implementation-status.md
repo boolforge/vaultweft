@@ -12,7 +12,7 @@ This file is the source of truth for what exists. A roadmap item is not a suppor
 - [ ] UniFFI Android proof-of-concept and Rust library loading. The Rust core now exposes password-only and password-plus-keyfile KDBX session constructors and read-only entry metadata through UniFFI; generated Kotlin bindings, native ABI packaging, and device loading are not yet integrated.
 - [ ] NFC IsoDep and USB Host transport prototypes.
 - [x] Pinned, vendored keepass-rs 0.18.9 parser integration for KDB/KDBX3/KDBX4.
-- [x] Narrow UniFFI Rust API delegates password/keyfile opening, entry metadata, and explicit password retrieval to the upstream parser; no second KDBX data model or cryptography implementation.
+- [x] Narrow UniFFI Rust API delegates password/keyfile opening and entry metadata to the upstream parser; explicit password retrieval uses a zeroizing SecretBytes record. No second KDBX data model or cryptography implementation.
 - [x] KDBX 4.1 parser fixture from KeePassXC, upstream 4.1 semantic-feature suite and experimental writer round-trip tests (writer feature enabled only for test builds).
 - [x] KDBX 4.1 independent KeePassXC CLI reader test and Android ARM64 core compilation.
 - [x] KDBX 4.1 compatibility/preservation gate documented in docs/research/kdbx41-validation.md.
