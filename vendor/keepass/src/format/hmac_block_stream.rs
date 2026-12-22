@@ -195,6 +195,46 @@ mod bounded_block_stream_tests {
     }
 
     #[test]
+    fn enforces_aggregate_limit_across_multiple_authenticated_blocks() {
+        let key = GenericArray::<u8, U64>::default();
+        let mut stream = Vec::new();
+
+        for (index, block) in [b"four".as_slice(), b"five".as_slice()].into_iter().enumerate() {
+            let index = u64::try_from(index).expect("test block index fits u64");
+            let index_bytes = index.to_le_bytes();
+            let size_bytes = u32::try_from(block.len())
+                .expect("test block length fits u32")
+                .to_le_bytes();
+            let block_key = get_hmac_block_key(index, &key);
+            let hmac = crate::crypt::calculate_hmac(
+                &[&index_bytes, &size_bytes, block],
+                &block_key,
+            )
+            .expect("valid HMAC key");
+            stream.extend_from_slice(hmac.as_slice());
+            stream.extend_from_slice(&size_bytes);
+            stream.extend_from_slice(block);
+        }
+
+        // KDBX block streams end with an authenticated empty block.
+        let index = 2_u64.to_le_bytes();
+        let size_bytes = 0_u32.to_le_bytes();
+        let block_key = get_hmac_block_key(2, &key);
+        let hmac = crate::crypt::calculate_hmac(&[&index, &size_bytes, &[]], &block_key)
+            .expect("valid terminator HMAC key");
+        stream.extend_from_slice(hmac.as_slice());
+        stream.extend_from_slice(&size_bytes);
+
+        let output = read_hmac_block_stream(&stream, &key, 9)
+            .expect("two authenticated blocks at aggregate limit should be accepted");
+        assert_eq!(output, b"fourfive");
+        assert!(matches!(
+            read_hmac_block_stream(&stream, &key, 8),
+            Err(BlockStreamError::OutputTooLarge { maximum: 8 })
+        ));
+    }
+
+    #[test]
     fn rejects_truncated_block_headers_without_panicking() {
         let key = GenericArray::<u8, U64>::default();
         assert!(matches!(
