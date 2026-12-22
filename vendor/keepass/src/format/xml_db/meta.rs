@@ -298,7 +298,8 @@ impl Binary {
 
         // A self-closing element carries no gzip stream even when marked Compressed.
         if self.compressed.unwrap_or(false) && !data.is_empty() {
-            data = crate::compression::GZipCompression.decompress(&data)?;
+            data = crate::compression::GZipCompression
+                .decompress_with_limit(&data, crate::compression::MAX_DECOMPRESSED_BYTES)?;
         }
 
         let data = if protected {
