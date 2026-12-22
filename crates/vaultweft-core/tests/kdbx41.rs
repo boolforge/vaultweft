@@ -93,8 +93,9 @@ fn keepassxc_cli_opens_vaultweft_written_kdbx41() {
 
     let mut child = match spawned {
         Ok(child) => child,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound
-            && std::env::var_os("VAULTWEFT_REQUIRE_KEEPASSXC").is_none() =>
+        Err(error)
+            if error.kind() == std::io::ErrorKind::NotFound
+                && std::env::var_os("VAULTWEFT_REQUIRE_KEEPASSXC").is_none() =>
         {
             let _ = std::fs::remove_file(&path);
             return;
