@@ -50,7 +50,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(db.num_entries(), 2);
 
     // get back the first entry and verify its password
-    assert_eq!(db.entry(entry_id).unwrap().get(fields::PASSWORD), Some("hunter2"));
+    assert_eq!(
+        db.entry(entry_id).unwrap().get(fields::PASSWORD),
+        Some("hunter2")
+    );
 
     // Use history tracking to modify and move an existing entry while tracking its history
     db.entry_mut(entry_id)

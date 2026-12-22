@@ -11,7 +11,9 @@ use crate::{
 pub(crate) use crate::format::kdbx4::dump::dump_kdbx4;
 pub(crate) use crate::format::kdbx4::parse::{decrypt_kdbx4, parse_kdbx4};
 
-pub use crate::format::kdbx4::parse::{Kdbx4InnerHeaderError, Kdbx4OpenError, Kdbx4OuterHeaderError};
+pub use crate::format::kdbx4::parse::{
+    Kdbx4InnerHeaderError, Kdbx4OpenError, Kdbx4OuterHeaderError,
+};
 
 #[cfg(feature = "save_kdbx4")]
 /// Size for a master seed in bytes
@@ -68,7 +70,9 @@ mod kdbx4_tests {
     use crate::format::kdbx4::dump::dump_kdbx4;
     use crate::format::DatabaseVersion;
     use crate::{
-        config::{CompressionConfig, DatabaseConfig, InnerCipherConfig, KdfConfig, OuterCipherConfig},
+        config::{
+            CompressionConfig, DatabaseConfig, InnerCipherConfig, KdfConfig, OuterCipherConfig,
+        },
         db::Database,
         format::KDBX4_CURRENT_MINOR_VERSION,
         key::DatabaseKey,
@@ -88,7 +92,9 @@ mod kdbx4_tests {
         password_bytes.resize(40, 0);
         getrandom::fill(&mut password_bytes).unwrap();
         for random_char in password_bytes {
-            password += &std::char::from_u32(u32::from(random_char)).unwrap().to_string();
+            password += &std::char::from_u32(u32::from(random_char))
+                .unwrap()
+                .to_string();
         }
 
         let db_key = DatabaseKey::new()
@@ -121,7 +127,9 @@ mod kdbx4_tests {
         password_bytes.resize(40, 0);
         getrandom::fill(&mut password_bytes).unwrap();
         for random_char in password_bytes {
-            password += &std::char::from_u32(u32::from(random_char)).unwrap().to_string();
+            password += &std::char::from_u32(u32::from(random_char))
+                .unwrap()
+                .to_string();
         }
 
         let db_key = DatabaseKey::new().with_password(&password);
@@ -200,7 +208,10 @@ mod kdbx4_tests {
             e.set_unprotected(fields::TITLE, "Demo entry");
 
             e.add_attachment("file1.txt", Value::protected(vec![0x01, 0x02, 0x03, 0x04]));
-            e.add_attachment("file2.txt", Value::unprotected(vec![0x04, 0x03, 0x02, 0x01]));
+            e.add_attachment(
+                "file2.txt",
+                Value::unprotected(vec![0x04, 0x03, 0x02, 0x01]),
+            );
         });
 
         let db_key = DatabaseKey::new().with_password("test");
@@ -219,14 +230,20 @@ mod kdbx4_tests {
         assert_eq!(entry.attachments().count(), 2);
 
         assert!(entry.attachment_by_name("file1.txt").is_some());
-        assert!(entry.attachment_by_name("file1.txt").unwrap().is_protected());
+        assert!(entry
+            .attachment_by_name("file1.txt")
+            .unwrap()
+            .is_protected());
         assert_eq!(
             entry.attachment_by_name("file1.txt").unwrap().get(),
             &[0x01, 0x02, 0x03, 0x04]
         );
 
         assert!(entry.attachment_by_name("file2.txt").is_some());
-        assert!(!entry.attachment_by_name("file2.txt").unwrap().is_protected());
+        assert!(!entry
+            .attachment_by_name("file2.txt")
+            .unwrap()
+            .is_protected());
         assert_eq!(
             entry.attachment_by_name("file2.txt").unwrap().get(),
             &[0x04, 0x03, 0x02, 0x01]
@@ -290,7 +307,10 @@ mod kdbx4_tests {
         assert_eq!(entry2.icon(), Some(&crate::db::Icon::BuiltIn(42)));
 
         let entry3 = root.entry_by_name("Entry with custom icon").unwrap();
-        assert_eq!(entry3.custom_icon().unwrap().data, &[0x01, 0x02, 0x03, 0x04]);
+        assert_eq!(
+            entry3.custom_icon().unwrap().data,
+            &[0x01, 0x02, 0x03, 0x04]
+        );
 
         let group = root.group_by_name("Group with custom icon").unwrap();
         assert_eq!(group.custom_icon().unwrap().data, &[0x04, 0x03, 0x02, 0x01]);

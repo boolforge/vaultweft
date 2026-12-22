@@ -15,7 +15,10 @@ use thiserror::Error;
 pub(crate) mod ciphers;
 pub(crate) mod kdf;
 
-pub(crate) fn calculate_hmac(elements: &[&[u8]], key: &[u8]) -> Result<GenericArray<u8, U32>, InvalidLength> {
+pub(crate) fn calculate_hmac(
+    elements: &[&[u8]],
+    key: &[u8],
+) -> Result<GenericArray<u8, U32>, InvalidLength> {
     type HmacSha256 = Hmac<Sha256>;
     let mut mac = HmacSha256::new_from_slice(key)?;
 

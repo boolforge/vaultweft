@@ -19,7 +19,9 @@ pub(crate) fn read_hmac_block_stream(
 
     while pos < data.len() {
         let hmac = data.get(pos..(pos + 32)).ok_or(BlockStreamError::Eof)?;
-        let size_bytes = data.get((pos + 32)..(pos + 36)).ok_or(BlockStreamError::Eof)?;
+        let size_bytes = data
+            .get((pos + 32)..(pos + 36))
+            .ok_or(BlockStreamError::Eof)?;
         let size = LittleEndian::read_u32(size_bytes) as usize;
         let block = data
             .get((pos + 36)..(pos + 36 + size))
@@ -30,7 +32,8 @@ pub(crate) fn read_hmac_block_stream(
         let mut block_index_buf = [0u8; 8];
         LittleEndian::write_u64(&mut block_index_buf, block_index);
 
-        #[allow(clippy::expect_used)] // Block stream key is always correctly sized, so this can't fail
+        #[allow(clippy::expect_used)]
+        // Block stream key is always correctly sized, so this can't fail
         if hmac
             != crate::crypt::calculate_hmac(&[&block_index_buf, size_bytes, block], &hmac_block_key)
                 .expect("Block stream key always correctly sized")
@@ -74,9 +77,11 @@ pub(crate) fn write_hmac_block_stream(data: &[u8], key: &GenericArray<u8, U64>) 
         let mut block_index_buf = [0u8; 8];
         LittleEndian::write_u64(&mut block_index_buf, block_index);
 
-        #[allow(clippy::expect_used)] // Block stream key is always correctly sized, so this can't fail
-        let hmac = crate::crypt::calculate_hmac(&[&block_index_buf, &size_bytes, block], &hmac_block_key)
-            .expect("Block stream key always correctly sized");
+        #[allow(clippy::expect_used)]
+        // Block stream key is always correctly sized, so this can't fail
+        let hmac =
+            crate::crypt::calculate_hmac(&[&block_index_buf, &size_bytes, block], &hmac_block_key)
+                .expect("Block stream key always correctly sized");
 
         pos += 36 + size;
         block_index += 1;
@@ -103,7 +108,10 @@ pub(crate) fn write_hmac_block_stream(data: &[u8], key: &GenericArray<u8, U64>) 
     out
 }
 
-pub(crate) fn get_hmac_block_key(block_index: u64, key: &GenericArray<u8, U64>) -> GenericArray<u8, U64> {
+pub(crate) fn get_hmac_block_key(
+    block_index: u64,
+    key: &GenericArray<u8, U64>,
+) -> GenericArray<u8, U64> {
     let mut buf = [0u8; 8];
     LittleEndian::write_u64(&mut buf, block_index);
     crate::crypt::calculate_sha512(&[&buf, key])

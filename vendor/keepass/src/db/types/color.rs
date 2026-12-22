@@ -41,8 +41,8 @@ impl FromStr for Color {
             return Err(ParseColorError(s.to_string()));
         }
 
-        let v =
-            u64::from_str_radix(s.trim_start_matches('#'), 16).map_err(|_e| ParseColorError(s.to_string()))?;
+        let v = u64::from_str_radix(s.trim_start_matches('#'), 16)
+            .map_err(|_e| ParseColorError(s.to_string()))?;
 
         let r = ((v >> 16) & 0xff) as u8;
         let g = ((v >> 8) & 0xff) as u8;

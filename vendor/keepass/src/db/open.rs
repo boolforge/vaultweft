@@ -14,7 +14,10 @@ use crate::{
 
 impl Database {
     /// Parse a database from a std::io::Read
-    pub fn open(source: &mut dyn std::io::Read, key: DatabaseKey) -> Result<Database, DatabaseOpenError> {
+    pub fn open(
+        source: &mut dyn std::io::Read,
+        key: DatabaseKey,
+    ) -> Result<Database, DatabaseOpenError> {
         let mut data = Vec::new();
         source.read_to_end(&mut data)?;
 
@@ -34,7 +37,10 @@ impl Database {
     }
 
     /// Helper function to load a database into its internal XML chunks
-    pub fn get_xml(source: &mut dyn std::io::Read, key: DatabaseKey) -> Result<Vec<u8>, DatabaseOpenError> {
+    pub fn get_xml(
+        source: &mut dyn std::io::Read,
+        key: DatabaseKey,
+    ) -> Result<Vec<u8>, DatabaseOpenError> {
         let mut data = Vec::new();
         source.read_to_end(&mut data)?;
 
@@ -51,7 +57,9 @@ impl Database {
     }
 
     /// Get the version of a database without decrypting it
-    pub fn get_version(source: &mut dyn std::io::Read) -> Result<DatabaseVersion, DatabaseOpenError> {
+    pub fn get_version(
+        source: &mut dyn std::io::Read,
+    ) -> Result<DatabaseVersion, DatabaseOpenError> {
         let mut data = vec![0; DatabaseVersion::get_version_header_size()];
         source.read_exact(&mut data)?;
         let version = DatabaseVersion::parse(data.as_ref())?;

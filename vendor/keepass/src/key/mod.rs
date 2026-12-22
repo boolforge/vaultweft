@@ -148,7 +148,10 @@ impl DatabaseKey {
 
     /// Modify the database key to include a password, which is read from a prompt
     #[cfg(feature = "utilities")]
-    pub fn with_password_from_prompt(mut self, prompt_message: &str) -> Result<Self, std::io::Error> {
+    pub fn with_password_from_prompt(
+        mut self,
+        prompt_message: &str,
+    ) -> Result<Self, std::io::Error> {
         self.password = Some(rpassword::prompt_password(prompt_message)?);
         Ok(self)
     }
@@ -156,10 +159,13 @@ impl DatabaseKey {
     /// Modify the database key to include a challenge-response key, where the secret is read from
     /// a prompt
     #[cfg(all(feature = "challenge_response", feature = "utilities"))]
-    pub fn with_hmac_sha1_secret_from_prompt(mut self, prompt_message: &str) -> Result<Self, std::io::Error> {
-        self.challenge_response_key = Some(ChallengeResponseKey::LocalChallenge(rpassword::prompt_password(
-            prompt_message,
-        )?));
+    pub fn with_hmac_sha1_secret_from_prompt(
+        mut self,
+        prompt_message: &str,
+    ) -> Result<Self, std::io::Error> {
+        self.challenge_response_key = Some(ChallengeResponseKey::LocalChallenge(
+            rpassword::prompt_password(prompt_message)?,
+        ));
         Ok(self)
     }
 
@@ -179,7 +185,10 @@ impl DatabaseKey {
 
     /// Modify the database key to include a challenge-response key
     #[cfg(feature = "challenge_response")]
-    pub fn with_challenge_response_key(mut self, challenge_response_key: ChallengeResponseKey) -> Self {
+    pub fn with_challenge_response_key(
+        mut self,
+        challenge_response_key: ChallengeResponseKey,
+    ) -> Self {
         self.challenge_response_key = Some(challenge_response_key);
         self
     }
@@ -278,7 +287,9 @@ mod key_tests {
 
     #[test]
     fn test_key() -> Result<(), DatabaseKeyError> {
-        let ke = DatabaseKey::new().with_password("asdf").get_key_elements()?;
+        let ke = DatabaseKey::new()
+            .with_password("asdf")
+            .get_key_elements()?;
         assert_eq!(ke.len(), 1);
 
         let ke = DatabaseKey::new()
@@ -299,7 +310,8 @@ mod key_tests {
 
         let ke = DatabaseKey::new()
             .with_keyfile(
-                &mut "<KeyFile><Key><Data>0!23456789ABCDEF0123456789ABCDEF</Data></Key></KeyFile>".as_bytes(),
+                &mut "<KeyFile><Key><Data>0!23456789ABCDEF0123456789ABCDEF</Data></Key></KeyFile>"
+                    .as_bytes(),
             )?
             .get_key_elements()?;
         assert_eq!(ke.len(), 1);

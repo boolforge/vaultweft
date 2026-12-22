@@ -1,6 +1,6 @@
 use base64::{engine::general_purpose as base64_engine, Engine as _};
 use serde::{Deserialize, Serialize, Serializer};
-use time::{Duration, PrimitiveDateTime, format_description, macros::datetime};
+use time::{format_description, macros::datetime, Duration, PrimitiveDateTime};
 
 const ISO8601_FORMAT: &str = "[year]-[month]-[day]T[hour]:[minute]:[second]Z";
 
@@ -23,11 +23,17 @@ pub struct Timestamp {
 
 impl Timestamp {
     pub fn new_base64(time: PrimitiveDateTime) -> Self {
-        Timestamp { mode: TimestampMode::Base64, time }
+        Timestamp {
+            mode: TimestampMode::Base64,
+            time,
+        }
     }
 
     pub fn new_iso8601(time: PrimitiveDateTime) -> Self {
-        Timestamp { mode: TimestampMode::Iso8601, time }
+        Timestamp {
+            mode: TimestampMode::Iso8601,
+            time,
+        }
     }
 }
 
@@ -59,8 +65,7 @@ impl<'de> Deserialize<'de> for Timestamp {
             return Ok(Timestamp::new_base64(get_epoch_baseline()));
         }
 
-        let format = format_description::parse(ISO8601_FORMAT)
-            .map_err(serde::de::Error::custom)?;
+        let format = format_description::parse(ISO8601_FORMAT).map_err(serde::de::Error::custom)?;
         match PrimitiveDateTime::parse(&value, &format) {
             Ok(timestamp) => Ok(Timestamp::new_iso8601(timestamp)),
             Err(_) => {
@@ -75,8 +80,7 @@ impl<'de> Deserialize<'de> for Timestamp {
                 }
                 #[allow(clippy::indexing_slicing)]
                 bytes.copy_from_slice(&decoded[0..8]);
-                let timestamp =
-                    get_epoch_baseline() + Duration::seconds(i64::from_le_bytes(bytes));
+                let timestamp = get_epoch_baseline() + Duration::seconds(i64::from_le_bytes(bytes));
                 Ok(Timestamp::new_base64(timestamp))
             }
         }
@@ -90,9 +94,12 @@ impl Serialize for Timestamp {
     {
         match self.mode {
             TimestampMode::Iso8601 => {
-                let format = format_description::parse(ISO8601_FORMAT)
+                let format =
+                    format_description::parse(ISO8601_FORMAT).map_err(serde::ser::Error::custom)?;
+                let value = self
+                    .time
+                    .format(&format)
                     .map_err(serde::ser::Error::custom)?;
-                let value = self.time.format(&format).map_err(serde::ser::Error::custom)?;
                 serializer.serialize_str(&value)
             }
             TimestampMode::Base64 => {
@@ -113,10 +120,8 @@ mod tests {
     struct Test<T>(T);
 
     fn parse_datetime(value: &str) -> PrimitiveDateTime {
-        let format = format_description::parse(
-            "[year]-[month]-[day]T[hour]:[minute]:[second]",
-        )
-        .unwrap();
+        let format =
+            format_description::parse("[year]-[month]-[day]T[hour]:[minute]:[second]").unwrap();
         PrimitiveDateTime::parse(value, &format).unwrap()
     }
 

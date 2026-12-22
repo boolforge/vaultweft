@@ -45,7 +45,11 @@ fn main() -> Result<()> {
         if let Some(history) = &entry.history {
             let history_size = history.get_entries().len();
             if history_size != 0 {
-                println!("Removing {} history entries from {}", history_size, entry.id());
+                println!(
+                    "Removing {} history entries from {}",
+                    history_size,
+                    entry.id()
+                );
             }
         }
         entry.history = None;

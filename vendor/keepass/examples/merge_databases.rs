@@ -34,7 +34,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     std::thread::sleep(std::time::Duration::from_secs(1));
     if let Some(mut destination_shared_entry) = destination.root_mut().entry_mut(shared_entry_id) {
-        destination_shared_entry.edit_tracking(|e| e.set_unprotected(fields::USERNAME, "WinningUser"));
+        destination_shared_entry
+            .edit_tracking(|e| e.set_unprotected(fields::USERNAME, "WinningUser"));
     }
 
     // Use `MergeLog` / `MergeError` to inspect the merge.

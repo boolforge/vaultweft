@@ -28,19 +28,25 @@ pub struct Yubikey {
 }
 
 impl ChallengeResponseKey {
-    pub(crate) fn perform_challenge(&self, challenge: &[u8]) -> Result<KeyElement, ChallengeResponseKeyError> {
+    pub(crate) fn perform_challenge(
+        &self,
+        challenge: &[u8],
+    ) -> Result<KeyElement, ChallengeResponseKeyError> {
         match self {
             ChallengeResponseKey::LocalChallenge(secret) => {
                 let secret_bytes = hex::decode(secret)?;
-                let response = crate::crypt::calculate_hmac_sha1(&[challenge], &secret_bytes)?.to_vec();
+                let response =
+                    crate::crypt::calculate_hmac_sha1(&[challenge], &secret_bytes)?.to_vec();
                 Ok(response)
             }
             ChallengeResponseKey::YubikeyChallenge(yubikey, slot_number) => {
                 let mut challenge_response_client = ChallengeResponse::new()?;
-                let slot = Slot::from_str(slot_number)
-                    .ok_or(ChallengeResponseKeyError::InvalidSlot(slot_number.to_string()))?;
+                let slot = Slot::from_str(slot_number).ok_or(
+                    ChallengeResponseKeyError::InvalidSlot(slot_number.to_string()),
+                )?;
 
-                let device = challenge_response_client.find_device_from_serial(yubikey.serial_number)?;
+                let device =
+                    challenge_response_client.find_device_from_serial(yubikey.serial_number)?;
 
                 let mut config = Config::new_from(device);
                 config = config.set_variable_size(true);
@@ -67,7 +73,10 @@ impl ChallengeResponseKey {
                 let serial_number = device.serial?;
                 let name = device.name;
 
-                Some(Yubikey { serial_number, name })
+                Some(Yubikey {
+                    serial_number,
+                    name,
+                })
             })
             .collect();
 
@@ -102,7 +111,8 @@ impl ChallengeResponseKey {
                 return Err(ChallengeResponseKeyError::AmbiguousKeys);
             }
 
-            #[allow(clippy::indexing_slicing)] // Safe because we check that the list is not empty above
+            #[allow(clippy::indexing_slicing)]
+            // Safe because we check that the list is not empty above
             Ok(devices[0].clone())
         }
     }

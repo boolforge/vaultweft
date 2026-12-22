@@ -35,13 +35,25 @@ pub struct Entry {
     )]
     pub icon_id: Option<usize>,
 
-    #[serde(default, rename = "CustomIconUUID", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        rename = "CustomIconUUID",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub custom_icon_uuid: Option<UUID>,
 
-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub foreground_color: Option<Color>,
 
-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub background_color: Option<Color>,
 
     #[serde(
@@ -52,7 +64,11 @@ pub struct Entry {
     )]
     pub override_url: Option<String>,
 
-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub tags: Option<String>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -126,7 +142,9 @@ impl Entry {
         target.autotype = self.auto_type.map(|at| at.into());
 
         if let Some(h) = self.history {
-            target.history = Some(crate::db::History { entries: Vec::new() });
+            target.history = Some(crate::db::History {
+                entries: Vec::new(),
+            });
 
             for (i, e) in h.entries.into_iter().enumerate() {
                 let id = EntryId::from_uuid(e.uuid.0);
@@ -325,10 +343,18 @@ pub struct AutoType {
     #[serde(default, with = "cs_bool")]
     pub enabled: bool,
 
-    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_fromstr",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub data_transfer_obfuscation: Option<usize>,
 
-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub default_sequence: Option<String>,
 
     #[serde(rename = "Association", default)]
@@ -437,9 +463,13 @@ mod tests {
             <Value Protected="True">cGFzc3dvcmQ=</Value>
         </String>"#;
 
-        let deserialized_protected: Test<StringField> = quick_xml::de::from_str(xml_protected).unwrap();
+        let deserialized_protected: Test<StringField> =
+            quick_xml::de::from_str(xml_protected).unwrap();
         assert_eq!(deserialized_protected.0.key, "Password");
-        assert_eq!(deserialized_protected.0.value.value.unwrap(), "cGFzc3dvcmQ=");
+        assert_eq!(
+            deserialized_protected.0.value.value.unwrap(),
+            "cGFzc3dvcmQ="
+        );
         assert!(deserialized_protected.0.value.protected);
     }
 
@@ -571,17 +601,30 @@ mod tests {
         let deserialized: Test<Entry> = quick_xml::de::from_str(xml).unwrap();
         assert_eq!(
             deserialized.0.uuid.0.as_bytes(),
-            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
+            &[
+                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
+                0x0e, 0x0f
+            ]
         );
         assert_eq!(deserialized.0.icon_id.unwrap(), 1);
-        assert_eq!(deserialized.0.foreground_color.unwrap().to_string(), "#FF0000");
-        assert_eq!(deserialized.0.background_color.unwrap().to_string(), "#00FF00");
+        assert_eq!(
+            deserialized.0.foreground_color.unwrap().to_string(),
+            "#FF0000"
+        );
+        assert_eq!(
+            deserialized.0.background_color.unwrap().to_string(),
+            "#00FF00"
+        );
         assert_eq!(deserialized.0.override_url.unwrap(), "https://example.com");
         assert_eq!(deserialized.0.tags.unwrap(), "tag1;tag2");
         assert_eq!(deserialized.0.string_fields.len(), 1);
         assert_eq!(deserialized.0.string_fields[0].key, "Title");
         assert_eq!(
-            deserialized.0.string_fields[0].value.value.as_ref().unwrap(),
+            deserialized.0.string_fields[0]
+                .value
+                .value
+                .as_ref()
+                .unwrap(),
             "Example Title"
         );
         assert_eq!(deserialized.0.binary_fields.len(), 1);

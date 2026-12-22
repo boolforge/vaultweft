@@ -10,7 +10,10 @@ fn main() -> Result<(), DatabaseOpenError> {
 
     // Iterate over all entries and print their titles
     for entry in db.iter_all_entries() {
-        println!("Title: {}", entry.get(fields::TITLE).unwrap_or("<no title>"));
+        println!(
+            "Title: {}",
+            entry.get(fields::TITLE).unwrap_or("<no title>")
+        );
     }
 
     // find an entry by title

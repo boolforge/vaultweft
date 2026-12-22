@@ -6,8 +6,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use time::PrimitiveDateTime;
 use thiserror::Error;
+use time::PrimitiveDateTime;
 use uuid::Uuid;
 
 use crate::{
@@ -116,7 +116,10 @@ impl Database {
 
 /// Get the last update time (modification or location change) of a group, considering its entries and subgroups.
 fn get_last_update(group: GroupRef<'_>) -> Option<NaiveDateTime> {
-    let last_update = group.times.last_modification.or(group.times.location_changed);
+    let last_update = group
+        .times
+        .last_modification
+        .or(group.times.location_changed);
 
     group
         .entries()
@@ -133,7 +136,11 @@ fn get_last_update(group: GroupRef<'_>) -> Option<NaiveDateTime> {
 /// Merge groups from `source` into `dest`, appending to a log of the merge process.
 ///
 /// NOTE: this function will also call `merge_entries` to handle entries within the groups.
-fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) -> Result<(), MergeError> {
+fn merge_groups(
+    dest_db: &mut Database,
+    source_db: &Database,
+    log: &mut MergeLog,
+) -> Result<(), MergeError> {
     let dest_groups = dest_db.groups.keys().cloned().collect::<HashSet<_>>();
     let source_groups = source_db.groups.keys().cloned().collect::<HashSet<_>>();
 
@@ -204,7 +211,8 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
         // does the parent exist in dest?
         if let Some(mut parent) = dest_db.group_mut(parent_id) {
             // yes - re-add the group
-            #[allow(clippy::expect_used)] // id was selected from source_groups.difference(dest_groups)
+            #[allow(clippy::expect_used)]
+            // id was selected from source_groups.difference(dest_groups)
             let mut dest_group = parent
                 .add_group_with_id(id)
                 .expect("group to be re-added should not exist yet");
@@ -245,7 +253,9 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
         // was the group deleted in source?
         if let Some(deletion_time) = source_db.deleted_objects.get(&id.uuid()) {
             let dest_last_updated = get_last_update(dest.as_ref());
-            if let (Some(deletion_time), Some(dest_last_updated)) = (deletion_time, dest_last_updated) {
+            if let (Some(deletion_time), Some(dest_last_updated)) =
+                (deletion_time, dest_last_updated)
+            {
                 // if the group was deleted and then later modified in dest, do not delete it
                 if *deletion_time < dest_last_updated {
                     continue;
@@ -374,7 +384,10 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
         dest.tags = source.tags.clone();
         dest.icon = source.icon.clone();
         dest.custom_data = source.custom_data.clone();
-        dest.times.last_modification = source.times.last_modification.or(dest.times.last_modification);
+        dest.times.last_modification = source
+            .times
+            .last_modification
+            .or(dest.times.last_modification);
         dest.times.expiry = source.times.expiry;
         dest.times.expires = source.times.expires;
         dest.is_expanded = source.is_expanded;
@@ -421,7 +434,11 @@ impl<'a> AttachmentImport<'a> {
         }
     }
 
-    fn import_id(&mut self, dest_db: &mut Database, source_id: AttachmentId) -> Option<AttachmentId> {
+    fn import_id(
+        &mut self,
+        dest_db: &mut Database,
+        source_id: AttachmentId,
+    ) -> Option<AttachmentId> {
         if let Some(&dest_id) = self.imported.get(&source_id) {
             return Some(dest_id);
         }
@@ -471,7 +488,11 @@ impl<'a> AttachmentImport<'a> {
     /// Remove the copies that no entry ended up using.
     fn drop_unused(&self, dest_db: &mut Database) {
         for id in &self.copied {
-            if dest_db.attachments.get(id).is_some_and(|a| a.entries.is_empty()) {
+            if dest_db
+                .attachments
+                .get(id)
+                .is_some_and(|a| a.entries.is_empty())
+            {
                 dest_db.attachments.remove(id);
             }
         }
@@ -479,7 +500,11 @@ impl<'a> AttachmentImport<'a> {
 }
 
 /// Merge entries from `source` into `dest`, appending to a log of the merge process.
-fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) -> Result<(), MergeError> {
+fn merge_entries(
+    dest_db: &mut Database,
+    source_db: &Database,
+    log: &mut MergeLog,
+) -> Result<(), MergeError> {
     let dest_entries = dest_db.entries.keys().cloned().collect::<HashSet<_>>();
     let source_entries = source_db.entries.keys().cloned().collect::<HashSet<_>>();
     let mut attachments = AttachmentImport::new(source_db);
@@ -537,7 +562,8 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
         #[allow(clippy::expect_used)] // the parent group exists, checked above
         let mut parent = dest_db.group_mut(parent_id).expect("parent group exists");
 
-        #[allow(clippy::expect_used)] // id was selected from source_entries.difference(dest_entries)
+        #[allow(clippy::expect_used)]
+        // id was selected from source_entries.difference(dest_entries)
         let mut entry = parent
             .add_entry_with_id(id)
             .expect("entry to be (re-)added should not exist yet");
@@ -565,7 +591,8 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
                 .last_modification
                 .or(dest_entry.times.location_changed);
 
-            if let (Some(deletion_time), Some(dest_update_time)) = (deletion_time, dest_update_time) {
+            if let (Some(deletion_time), Some(dest_update_time)) = (deletion_time, dest_update_time)
+            {
                 // if the entry was deleted and then later modified in dest, do not delete it
                 if *deletion_time < dest_update_time {
                     continue;
@@ -659,7 +686,8 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
         }
 
         let source_history = source_entry.history.clone().unwrap_or_else(|| {
-            log.warnings.push(format!("Source entry {} had no history.", id));
+            log.warnings
+                .push(format!("Source entry {} had no history.", id));
             History::default()
         });
 
@@ -726,7 +754,11 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 /// Insert `entry` into `history` in modification-time order unless an entry with the same
 /// modification time and contents is already present (ignoring location, since a move keeps
 /// the same timestamp and contents). Returns `true` if the entry was added.
-fn insert_into_history(history: &mut History, entry: &Entry, log: &mut MergeLog) -> Result<bool, MergeError> {
+fn insert_into_history(
+    history: &mut History,
+    entry: &Entry,
+    log: &mut MergeLog,
+) -> Result<bool, MergeError> {
     let already_present = history.entries.iter().any(|existing| {
         existing.times.last_modification == entry.times.last_modification
             && !have_entry_contents_diverged(existing, entry)
@@ -750,7 +782,11 @@ fn insert_into_history(history: &mut History, entry: &Entry, log: &mut MergeLog)
 }
 
 /// Merge two histories together, returning the merged history.
-fn merge_history(dest: &History, source: &History, log: &mut MergeLog) -> Result<History, MergeError> {
+fn merge_history(
+    dest: &History,
+    source: &History,
+    log: &mut MergeLog,
+) -> Result<History, MergeError> {
     let mut entries: Vec<Entry> = Vec::new();
 
     let mut entries_dest: Vec<Entry> = dest.entries.to_vec();
@@ -832,9 +868,17 @@ fn merge_history(dest: &History, source: &History, log: &mut MergeLog) -> Result
 }
 
 /// Merge custom icons, returning the merged history
-fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) -> Result<(), MergeError> {
+fn merge_icons(
+    dest_db: &mut Database,
+    source_db: &Database,
+    log: &mut MergeLog,
+) -> Result<(), MergeError> {
     let dest_icons = dest_db.custom_icons.keys().cloned().collect::<HashSet<_>>();
-    let source_icons = source_db.custom_icons.keys().cloned().collect::<HashSet<_>>();
+    let source_icons = source_db
+        .custom_icons
+        .keys()
+        .cloned()
+        .collect::<HashSet<_>>();
 
     // Handle icons that exist only in source and might need to be added.
     for &id in source_icons.difference(&dest_icons) {
@@ -879,7 +923,8 @@ fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog)
         if let Some(deletion_time) = source_db.deleted_objects.get(&id.uuid()) {
             let dest_last_modification = dest_icon.last_modification_time;
 
-            if let (Some(deletion_time), Some(dest_last_modification)) = (deletion_time, dest_last_modification)
+            if let (Some(deletion_time), Some(dest_last_modification)) =
+                (deletion_time, dest_last_modification)
             {
                 // if the icon was deleted and then later modified in dest, do not delete it
                 if *deletion_time < dest_last_modification {
@@ -994,8 +1039,9 @@ fn merge_meta(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) 
     // Only point at a group that exists after the merge, preferring the newer side's choice.
     let dest_groups = &dest_db.groups;
     let pick_group = |preferred: Option<Uuid>, alternative: Option<Uuid>| {
-        let exists =
-            |uuid: Option<Uuid>| uuid.is_some_and(|uuid| dest_groups.contains_key(&GroupId::from_uuid(uuid)));
+        let exists = |uuid: Option<Uuid>| {
+            uuid.is_some_and(|uuid| dest_groups.contains_key(&GroupId::from_uuid(uuid)))
+        };
         if !exists(preferred) && exists(alternative) {
             alternative
         } else {
@@ -1007,7 +1053,9 @@ fn merge_meta(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) 
 
     if source.recyclebin_changed > dest.recyclebin_changed {
         let recyclebin_uuid = pick_group(source.recyclebin_uuid, dest.recyclebin_uuid);
-        if dest.recyclebin_uuid != recyclebin_uuid || dest.recyclebin_enabled != source.recyclebin_enabled {
+        if dest.recyclebin_uuid != recyclebin_uuid
+            || dest.recyclebin_enabled != source.recyclebin_enabled
+        {
             dest.recyclebin_uuid = recyclebin_uuid;
             dest.recyclebin_enabled = source.recyclebin_enabled;
             updated.push(MetaField::RecycleBin);
@@ -1016,7 +1064,8 @@ fn merge_meta(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) 
     }
 
     if source.entry_templates_group_changed > dest.entry_templates_group_changed {
-        let entry_templates_group = pick_group(source.entry_templates_group, dest.entry_templates_group);
+        let entry_templates_group =
+            pick_group(source.entry_templates_group, dest.entry_templates_group);
         if dest.entry_templates_group != entry_templates_group {
             dest.entry_templates_group = entry_templates_group;
             updated.push(MetaField::EntryTemplatesGroup);
@@ -1051,10 +1100,11 @@ fn merge_meta(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) 
         }
     }
 
-    log.events.extend(updated.into_iter().map(|field| MergeEvent {
-        target: MergeEventTarget::Meta(field),
-        event_type: MergeEventType::Updated,
-    }));
+    log.events
+        .extend(updated.into_iter().map(|field| MergeEvent {
+            target: MergeEventTarget::Meta(field),
+            event_type: MergeEventType::Updated,
+        }));
 }
 
 /// Merge the records of deleted objects from `source` into `dest`.
@@ -1171,7 +1221,8 @@ mod merge_tests {
     use crate::db::{fields, CustomDataItem, CustomDataValue, EntryId, GroupId, History, Times};
     use crate::Database;
 
-    const ROOT_GROUP_ID: GroupId = GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000001"));
+    const ROOT_GROUP_ID: GroupId =
+        GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000001"));
     const GROUP1_ID: GroupId = GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000002"));
     const GROUP2_ID: GroupId = GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000003"));
     const SUBGROUP1_ID: GroupId = GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000004"));
@@ -1855,7 +1906,9 @@ mod merge_tests {
         assert!(!destination_db
             .deleted_objects
             .contains_key(&deleted_group_id.uuid()));
-        assert!(!destination_db.deleted_objects.contains_key(&new_entry_id.uuid()));
+        assert!(!destination_db
+            .deleted_objects
+            .contains_key(&new_entry_id.uuid()));
     }
 
     /// Test that a new entry in a non-root group in source is added to destination when merging.
@@ -1994,7 +2047,10 @@ mod merge_tests {
 
         let entry = destination_db.entry(ENTRY2_ID).unwrap();
         assert_eq!(entry.parent().id(), GROUP2_ID);
-        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
+        assert_eq!(
+            entry.times.location_changed,
+            Some(location_changed_timestamp)
+        );
     }
 
     /// Test that an entry is relocated in source and modified in both source and destination
@@ -2032,9 +2088,12 @@ mod merge_tests {
         sleep();
 
         // perform second edit of entry in destination
-        destination_db.entry_mut(ENTRY2_ID).unwrap().edit_tracking(|e| {
-            e.set_unprotected("Title", "entry2_modified_in_destination");
-        });
+        destination_db
+            .entry_mut(ENTRY2_ID)
+            .unwrap()
+            .edit_tracking(|e| {
+                e.set_unprotected("Title", "entry2_modified_in_destination");
+            });
 
         let entry_modified_timestamp = destination_db
             .entry(ENTRY2_ID)
@@ -2058,11 +2117,20 @@ mod merge_tests {
         assert!(destination_db.entry(ENTRY2_ID).is_some());
         let entry = destination_db.entry(ENTRY2_ID).unwrap();
         assert_eq!(entry.parent().id(), GROUP2_ID);
-        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
+        assert_eq!(
+            entry.times.location_changed,
+            Some(location_changed_timestamp)
+        );
 
         // check that content from destination is kept
-        assert_eq!(entry.get(fields::TITLE), Some("entry2_modified_in_destination"));
-        assert_eq!(entry.times.last_modification, Some(entry_modified_timestamp));
+        assert_eq!(
+            entry.get(fields::TITLE),
+            Some("entry2_modified_in_destination")
+        );
+        assert_eq!(
+            entry.times.last_modification,
+            Some(entry_modified_timestamp)
+        );
 
         // and the source's edit is in the history
         let history = entry.history.clone().unwrap();
@@ -2128,11 +2196,17 @@ mod merge_tests {
 
         let entry = destination_db.entry(ENTRY2_ID).unwrap();
         assert_eq!(entry.parent().id(), GROUP2_ID);
-        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
+        assert_eq!(
+            entry.times.location_changed,
+            Some(location_changed_timestamp)
+        );
 
         // check that content from source is kept
         assert_eq!(entry.get(fields::TITLE), Some("entry2_modified_in_source"));
-        assert_eq!(entry.times.last_modification, Some(entry_modified_timestamp));
+        assert_eq!(
+            entry.times.last_modification,
+            Some(entry_modified_timestamp)
+        );
     }
 
     /// Test that an entry can be relocated into a newly created group
@@ -2162,9 +2236,12 @@ mod merge_tests {
         sleep();
 
         // modify the entry in source
-        source_db.entry_mut(new_entry_id).unwrap().edit_tracking(|e| {
-            e.set_unprotected("Title", "new_entry_modified_in_source");
-        });
+        source_db
+            .entry_mut(new_entry_id)
+            .unwrap()
+            .edit_tracking(|e| {
+                e.set_unprotected("Title", "new_entry_modified_in_source");
+            });
 
         // relocate the entry to the new group in source
         source_db
@@ -2187,7 +2264,10 @@ mod merge_tests {
         assert!(destination_db.entry(new_entry_id).is_some());
         let entry = destination_db.entry(new_entry_id).unwrap();
         assert_eq!(entry.parent().id(), new_group_id);
-        assert_eq!(entry.get(fields::TITLE), Some("new_entry_modified_in_source"));
+        assert_eq!(
+            entry.get(fields::TITLE),
+            Some("new_entry_modified_in_source")
+        );
     }
 
     /// Test that a group relocation in source is reflected in destination when merging.
@@ -2248,7 +2328,10 @@ mod merge_tests {
 
         let group = destination_db.group(SUBGROUP1_ID).unwrap();
         assert_eq!(group.parent().unwrap().id(), GROUP2_ID);
-        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
+        assert_eq!(
+            group.times.location_changed,
+            Some(location_changed_timestamp)
+        );
     }
 
     /// Test that an entry updated in destination is not touched when merging.
@@ -2263,9 +2346,12 @@ mod merge_tests {
         sleep();
 
         // update entry in destination
-        destination_db.entry_mut(ENTRY1_ID).unwrap().edit_tracking(|e| {
-            e.set_unprotected("Title", "entry1_updated");
-        });
+        destination_db
+            .entry_mut(ENTRY1_ID)
+            .unwrap()
+            .edit_tracking(|e| {
+                e.set_unprotected("Title", "entry1_updated");
+            });
 
         // perform the merge - this should not change anything since source is older
         let merge_result = destination_db.merge(&source_db).unwrap();
@@ -2273,7 +2359,12 @@ mod merge_tests {
         assert_eq!(merge_result.events.len(), 0);
 
         // check that history is preserved
-        let merged_history = destination_db.entry(ENTRY1_ID).unwrap().history.clone().unwrap();
+        let merged_history = destination_db
+            .entry(ENTRY1_ID)
+            .unwrap()
+            .history
+            .clone()
+            .unwrap();
         assert_history_ordered(&merged_history);
         assert_eq!(merged_history.entries.len(), 1);
 
@@ -2314,7 +2405,12 @@ mod merge_tests {
         assert_eq!(merge_result.events.len(), 1);
 
         // check that history is preserved
-        let merged_history = destination_db.entry(ENTRY1_ID).unwrap().history.clone().unwrap();
+        let merged_history = destination_db
+            .entry(ENTRY1_ID)
+            .unwrap()
+            .history
+            .clone()
+            .unwrap();
         assert_history_ordered(&merged_history);
         assert_eq!(merged_history.entries.len(), 1);
 
@@ -2346,9 +2442,12 @@ mod merge_tests {
         sleep();
 
         // update entry in destination
-        destination_db.entry_mut(ENTRY1_ID).unwrap().edit_tracking(|e| {
-            e.set_unprotected("Title", "entry1_updated_from_destination");
-        });
+        destination_db
+            .entry_mut(ENTRY1_ID)
+            .unwrap()
+            .edit_tracking(|e| {
+                e.set_unprotected("Title", "entry1_updated_from_destination");
+            });
 
         sleep();
 
@@ -2404,9 +2503,12 @@ mod merge_tests {
         sleep();
 
         // update entry in destination
-        destination_db.entry_mut(ENTRY1_ID).unwrap().edit_tracking(|e| {
-            e.set_unprotected("Title", "entry1_updated_from_destination");
-        });
+        destination_db
+            .entry_mut(ENTRY1_ID)
+            .unwrap()
+            .edit_tracking(|e| {
+                e.set_unprotected("Title", "entry1_updated_from_destination");
+            });
 
         let merge_result = destination_db.merge(&source_db).unwrap();
         assert_eq!(merge_result.warnings.len(), 0);
@@ -2414,7 +2516,10 @@ mod merge_tests {
 
         // the newer destination change stays current
         let entry = destination_db.entry(ENTRY1_ID).unwrap();
-        assert_eq!(entry.get(fields::TITLE), Some("entry1_updated_from_destination"));
+        assert_eq!(
+            entry.get(fields::TITLE),
+            Some("entry1_updated_from_destination")
+        );
 
         // and the source change is kept in the history, next to the original
         let merged_history = entry.history.clone().unwrap();
@@ -2435,7 +2540,10 @@ mod merge_tests {
         let merge_result = source_db.merge(&destination_db).unwrap();
         assert_eq!(merge_result.warnings.len(), 0);
         let entry = source_db.entry(ENTRY1_ID).unwrap();
-        assert_eq!(entry.get(fields::TITLE), Some("entry1_updated_from_destination"));
+        assert_eq!(
+            entry.get(fields::TITLE),
+            Some("entry1_updated_from_destination")
+        );
         assert_eq!(entry.history.clone().unwrap().entries.len(), 2);
     }
 
@@ -2498,9 +2606,12 @@ mod merge_tests {
 
         sleep();
 
-        source_db.group_mut(SUBGROUP1_ID).unwrap().edit_tracking(|g| {
-            g.name = "subgroup1_updated_name".to_string();
-        });
+        source_db
+            .group_mut(SUBGROUP1_ID)
+            .unwrap()
+            .edit_tracking(|g| {
+                g.name = "subgroup1_updated_name".to_string();
+            });
 
         let modification_timestamp = source_db
             .group(SUBGROUP1_ID)
@@ -2636,7 +2747,10 @@ mod merge_tests {
         assert_eq!(group.name, "subgroup1_updated_name");
         assert_eq!(group.parent().unwrap().id(), GROUP2_ID);
         assert_eq!(group.times.last_modification, Some(modification_timestamp));
-        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
+        assert_eq!(
+            group.times.location_changed,
+            Some(location_changed_timestamp)
+        );
     }
 
     /// Test that a group updated in source and relocated in destionation is merged correctly.
@@ -2651,9 +2765,12 @@ mod merge_tests {
         sleep();
 
         // rename group in source
-        source_db.group_mut(SUBGROUP1_ID).unwrap().edit_tracking(|g| {
-            g.name = "subgroup1_updated_name".to_string();
-        });
+        source_db
+            .group_mut(SUBGROUP1_ID)
+            .unwrap()
+            .edit_tracking(|g| {
+                g.name = "subgroup1_updated_name".to_string();
+            });
 
         let modification_timestamp = source_db
             .group(SUBGROUP1_ID)
@@ -2693,7 +2810,10 @@ mod merge_tests {
         assert_eq!(group.name, "subgroup1_updated_name");
         assert_eq!(group.parent().unwrap().id(), GROUP2_ID);
         assert_eq!(group.times.last_modification, Some(modification_timestamp));
-        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
+        assert_eq!(
+            group.times.location_changed,
+            Some(location_changed_timestamp)
+        );
     }
 
     #[test]
@@ -2735,8 +2855,16 @@ mod merge_tests {
             .unwrap()
             .times
             .location_changed = None;
-        source_db.group_mut(GROUP1_ID).unwrap().times.last_modification = None;
-        source_db.group_mut(GROUP1_ID).unwrap().times.location_changed = None;
+        source_db
+            .group_mut(GROUP1_ID)
+            .unwrap()
+            .times
+            .last_modification = None;
+        source_db
+            .group_mut(GROUP1_ID)
+            .unwrap()
+            .times
+            .location_changed = None;
 
         let merge_result = destination_db.merge(&source_db).unwrap();
         assert_eq!(merge_result.warnings.len(), 3);
@@ -2793,14 +2921,27 @@ mod merge_tests {
             .unwrap()
             .times
             .location_changed = None;
-        source_db.entry_mut(ENTRY1_ID).unwrap().times.last_modification = None;
-        source_db.entry_mut(ENTRY1_ID).unwrap().times.location_changed = None;
+        source_db
+            .entry_mut(ENTRY1_ID)
+            .unwrap()
+            .times
+            .last_modification = None;
+        source_db
+            .entry_mut(ENTRY1_ID)
+            .unwrap()
+            .times
+            .location_changed = None;
 
         // the destination counts as newer, so the source's untimed edit is filed in the history
         let merge_result = destination_db.merge(&source_db).unwrap();
         assert_eq!(merge_result.warnings.len(), 4);
         assert_eq!(merge_result.events.len(), 1);
-        let history = destination_db.entry(ENTRY1_ID).unwrap().history.clone().unwrap();
+        let history = destination_db
+            .entry(ENTRY1_ID)
+            .unwrap()
+            .history
+            .clone()
+            .unwrap();
         assert_eq!(
             history.entries[0].get(fields::TITLE),
             Some("entry1_updated_title")
@@ -2909,7 +3050,10 @@ mod merge_tests {
             .collect()
     }
 
-    fn custom_data_item(value: &str, last_modification_time: Option<PrimitiveDateTime>) -> CustomDataItem {
+    fn custom_data_item(
+        value: &str,
+        last_modification_time: Option<PrimitiveDateTime>,
+    ) -> CustomDataItem {
         CustomDataItem {
             value: Some(CustomDataValue::String(value.to_string())),
             last_modification_time,
@@ -3023,8 +3167,14 @@ mod merge_tests {
             "newer_in_source".into(),
             custom_data_item("dest", Some(at(1_000))),
         );
-        custom_data.insert("newer_in_dest".into(), custom_data_item("dest", Some(at(2_000))));
-        custom_data.insert("only_in_dest".into(), custom_data_item("dest", Some(at(1_000))));
+        custom_data.insert(
+            "newer_in_dest".into(),
+            custom_data_item("dest", Some(at(2_000))),
+        );
+        custom_data.insert(
+            "only_in_dest".into(),
+            custom_data_item("dest", Some(at(1_000))),
+        );
         custom_data.insert("untimed".into(), custom_data_item("dest", None));
 
         let mut source_db = destination_db.clone();
@@ -3051,7 +3201,15 @@ mod merge_tests {
             ]
         );
 
-        let value = |key: &str| destination_db.meta.custom_data.get(key).unwrap().value.clone();
+        let value = |key: &str| {
+            destination_db
+                .meta
+                .custom_data
+                .get(key)
+                .unwrap()
+                .value
+                .clone()
+        };
         let text = |s: &str| Some(CustomDataValue::String(s.to_string()));
         assert_eq!(value("newer_in_source"), text("source"));
         assert_eq!(value("newer_in_dest"), text("dest"));
@@ -3068,7 +3226,12 @@ mod merge_tests {
             vec![MetaField::CustomData("untimed".into())]
         );
         assert_eq!(
-            destination_db.meta.custom_data.get("untimed").unwrap().value,
+            destination_db
+                .meta
+                .custom_data
+                .get("untimed")
+                .unwrap()
+                .value,
             text("source")
         );
     }
@@ -3091,7 +3254,9 @@ mod merge_tests {
             .deleted_objects
             .insert(deleted_earlier_in_source, Some(at(2_000)));
 
-        source_db.deleted_objects.insert(never_in_dest, Some(at(1_000)));
+        source_db
+            .deleted_objects
+            .insert(never_in_dest, Some(at(1_000)));
         source_db
             .deleted_objects
             .insert(deleted_later_in_source, Some(at(2_000)));
@@ -3105,20 +3270,33 @@ mod merge_tests {
             .events
             .iter()
             .map(|e| match (&e.target, &e.event_type) {
-                (MergeEventTarget::DeletedObject(uuid), MergeEventType::Created) => (*uuid, "created"),
-                (MergeEventTarget::DeletedObject(uuid), MergeEventType::Updated) => (*uuid, "updated"),
+                (MergeEventTarget::DeletedObject(uuid), MergeEventType::Created) => {
+                    (*uuid, "created")
+                }
+                (MergeEventTarget::DeletedObject(uuid), MergeEventType::Updated) => {
+                    (*uuid, "updated")
+                }
                 _ => panic!("unexpected event {:?}", e),
             })
             .collect();
         assert_eq!(
             events,
-            vec![(never_in_dest, "created"), (deleted_earlier_in_source, "updated")]
+            vec![
+                (never_in_dest, "created"),
+                (deleted_earlier_in_source, "updated")
+            ]
         );
 
         let deleted = &destination_db.deleted_objects;
         assert_eq!(deleted.get(&never_in_dest), Some(&Some(at(1_000))));
-        assert_eq!(deleted.get(&deleted_later_in_source), Some(&Some(at(1_000))));
-        assert_eq!(deleted.get(&deleted_earlier_in_source), Some(&Some(at(1_000))));
+        assert_eq!(
+            deleted.get(&deleted_later_in_source),
+            Some(&Some(at(1_000)))
+        );
+        assert_eq!(
+            deleted.get(&deleted_earlier_in_source),
+            Some(&Some(at(1_000)))
+        );
 
         let merge_result = destination_db.merge(&source_db).unwrap();
         assert_eq!(merge_result.events.len(), 0);
@@ -3154,7 +3332,9 @@ mod merge_tests {
             (MergeEventTarget::DeletedObject(uuid), MergeEventType::Deleted) if *uuid == ENTRY1_ID.uuid()
         ));
         assert!(destination_db.entry(ENTRY1_ID).is_some());
-        assert!(!destination_db.deleted_objects.contains_key(&ENTRY1_ID.uuid()));
+        assert!(!destination_db
+            .deleted_objects
+            .contains_key(&ENTRY1_ID.uuid()));
     }
 
     /// A point in time `secs` seconds from now, later than any timestamp in a database made by
@@ -3197,12 +3377,20 @@ mod merge_tests {
             .entry_mut(ENTRY1_ID)
             .unwrap()
             .edit_tracking(|e| e.set_unprotected(fields::TITLE, "first change"));
-        source_db.entry_mut(ENTRY1_ID).unwrap().times.last_modification = Some(later(10));
+        source_db
+            .entry_mut(ENTRY1_ID)
+            .unwrap()
+            .times
+            .last_modification = Some(later(10));
         source_db
             .entry_mut(ENTRY1_ID)
             .unwrap()
             .edit_tracking(|e| e.set_unprotected(fields::TITLE, "second change"));
-        source_db.entry_mut(ENTRY1_ID).unwrap().times.last_modification = Some(later(20));
+        source_db
+            .entry_mut(ENTRY1_ID)
+            .unwrap()
+            .times
+            .last_modification = Some(later(20));
 
         let merge_result = destination_db.merge(&source_db).unwrap();
         assert_eq!(merge_result.events.len(), 1);
@@ -3210,7 +3398,11 @@ mod merge_tests {
         assert_eq!(entry.get(fields::TITLE), Some("second change"));
         let history = entry.history.clone().unwrap();
         assert_history_ordered(&history);
-        let titles: Vec<_> = history.entries.iter().map(|e| e.get(fields::TITLE)).collect();
+        let titles: Vec<_> = history
+            .entries
+            .iter()
+            .map(|e| e.get(fields::TITLE))
+            .collect();
         assert_eq!(titles, [Some("first change"), Some("entry1")]);
     }
 }

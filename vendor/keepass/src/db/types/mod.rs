@@ -22,7 +22,9 @@ pub use group::{
     MoveGroupError,
 };
 pub use history::History;
-pub use icon::{CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon};
+pub use icon::{
+    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon,
+};
 pub use meta::{MemoryProtection, Meta};
 pub use times::Times;
 pub use value::Value;
@@ -251,10 +253,15 @@ impl Database {
             attachment.entries.clear();
         }
         for entry in self.entries.values() {
-            let versions = entry.history.iter().flat_map(|h| h.entries.iter().enumerate());
+            let versions = entry
+                .history
+                .iter()
+                .flat_map(|h| h.entries.iter().enumerate());
             let uses = std::iter::once((None, entry))
                 .chain(versions.map(|(i, version)| (Some(i), version)))
-                .flat_map(|(index, version)| version.attachments.values().map(move |id| (index, *id)));
+                .flat_map(|(index, version)| {
+                    version.attachments.values().map(move |id| (index, *id))
+                });
             for (index, id) in uses {
                 if let Some(attachment) = self.attachments.get_mut(&id) {
                     attachment.entries.insert((entry.id, index));

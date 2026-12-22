@@ -45,7 +45,10 @@ pub mod cs_bool {
         match s.as_str().to_lowercase().as_str() {
             "true" | "1" => Ok(true),
             "false" | "0" => Ok(false),
-            _ => Err(serde::de::Error::custom(format!("Invalid boolean string: {}", s))),
+            _ => Err(serde::de::Error::custom(format!(
+                "Invalid boolean string: {}",
+                s
+            ))),
         }
     }
 }
@@ -79,7 +82,10 @@ pub mod cs_opt_bool {
                         "true" | "1" => Ok(Some(true)),
                         "false" | "0" => Ok(Some(false)),
                         "null" => Ok(None),
-                        _ => Err(serde::de::Error::custom(format!("Invalid boolean string: {}", s))),
+                        _ => Err(serde::de::Error::custom(format!(
+                            "Invalid boolean string: {}",
+                            s
+                        ))),
                     }
                 }
             }
@@ -151,8 +157,10 @@ pub mod cs_opt_string {
             if s.trim().is_empty() {
                 Ok(None)
             } else {
-                let v = T::deserialize(serde::de::IntoDeserializer::<D::Error>::into_deserializer(s))
-                    .map_err(serde::de::Error::custom)?;
+                let v = T::deserialize(serde::de::IntoDeserializer::<D::Error>::into_deserializer(
+                    s,
+                ))
+                .map_err(serde::de::Error::custom)?;
                 Ok(Some(v))
             }
         } else {

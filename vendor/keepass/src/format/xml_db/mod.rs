@@ -25,7 +25,8 @@ use crate::{
     crypt::ciphers::Cipher,
     db::{GroupId, Value},
     format::xml_db::{
-        custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta, timestamp::Timestamp,
+        custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta,
+        timestamp::Timestamp,
     },
 };
 #[cfg(feature = "save_kdbx4")]
@@ -107,7 +108,8 @@ impl KeePassFile {
         mut self,
         header_attachments: &[Value<Vec<u8>>],
     ) -> Result<crate::db::Database, ParseXmlError> {
-        let mut db = crate::db::Database::new_with_root_id(GroupId::from_uuid(self.root.group.uuid.0));
+        let mut db =
+            crate::db::Database::new_with_root_id(GroupId::from_uuid(self.root.group.uuid.0));
 
         let mut attachments = HashMap::new();
 
@@ -210,9 +212,12 @@ impl KeePassFile {
                 let history_len = entry.history.as_ref().map_or(0, |h| h.entries.len());
 
                 for i in 0..history_len {
-                    #[allow(clippy::indexing_slicing)] // We just checked that the index is in bounds
-                    if let Some(crate::db::Icon::Custom(icon_id)) =
-                        entry.history.as_ref().and_then(|h| h.entries[i].icon.as_ref())
+                    #[allow(clippy::indexing_slicing)]
+                    // We just checked that the index is in bounds
+                    if let Some(crate::db::Icon::Custom(icon_id)) = entry
+                        .history
+                        .as_ref()
+                        .and_then(|h| h.entries[i].icon.as_ref())
                     {
                         if let Some(icon) = db.custom_icons.get_mut(icon_id) {
                             icon.entries.insert((entry_id, Some(i)));
@@ -238,7 +243,10 @@ impl KeePassFile {
 
     /// Convert from database representation to XML representation.
     #[cfg(feature = "save_kdbx4")]
-    fn db_to_xml(db: &crate::db::Database, inner_cipher: &mut dyn Cipher) -> Result<Self, CryptographyError> {
+    fn db_to_xml(
+        db: &crate::db::Database,
+        inner_cipher: &mut dyn Cipher,
+    ) -> Result<Self, CryptographyError> {
         use crate::format::xml_db::meta::Icon;
 
         let group = Group::db_to_xml(db.root(), inner_cipher)?;
@@ -339,10 +347,9 @@ mod tests {
     use super::*;
 
     fn parse_datetime(value: &str) -> time::PrimitiveDateTime {
-        let format = time::format_description::parse(
-            "[year]-[month]-[day]T[hour]:[minute]:[second]",
-        )
-        .unwrap();
+        let format =
+            time::format_description::parse("[year]-[month]-[day]T[hour]:[minute]:[second]")
+                .unwrap();
         time::PrimitiveDateTime::parse(value, &format).unwrap()
     }
 
@@ -355,14 +362,18 @@ mod tests {
         let uuid: UUID = quick_xml::de::from_str(uuid_str).unwrap();
         assert_eq!(
             uuid.0.as_bytes(),
-            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
+            &[
+                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
+                0x0e, 0x0f
+            ]
         );
     }
 
     #[test]
     fn test_serialize_uuid() {
         let uuid = UUID(Uuid::from_bytes([
-            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
+            0x0e, 0x0f,
         ]));
         let serialized = quick_xml::se::to_string(&Test(uuid)).unwrap();
         assert_eq!(serialized, "<Test>AAECAwQFBgcICQoLDA0ODw==</Test>");
@@ -372,12 +383,13 @@ mod tests {
     fn test_serialize_deleted_object_deletion_time() {
         let deleted_object = DeletedObject {
             uuid: UUID(Uuid::nil()),
-            deletion_time: Some(Timestamp::new_iso8601(
-                parse_datetime("2026-08-15T12:34:56"),
-            )),
+            deletion_time: Some(Timestamp::new_iso8601(parse_datetime(
+                "2026-08-15T12:34:56",
+            ))),
         };
 
-        let serialized = quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
+        let serialized =
+            quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
 
         assert!(serialized.contains("<DeletionTime>"));
         assert!(!serialized.contains("<deletion_time>"));
@@ -391,7 +403,9 @@ mod tests {
             "<KeePassFile><Meta><Binaries>{binaries}</Binaries></Meta><Root><Group>\
              <UUID>tP/vJ/3uSHyomfPZ4dXVlg==</UUID><Name></Name></Group></Root></KeePassFile>"
         );
-        let mut cipher = crate::config::InnerCipherConfig::Plain.get_cipher(&[]).unwrap();
+        let mut cipher = crate::config::InnerCipherConfig::Plain
+            .get_cipher(&[])
+            .unwrap();
         parse_xml(xml.as_bytes(), header_attachments, &mut *cipher)
     }
 
@@ -403,7 +417,10 @@ mod tests {
         let res = parse_binaries(r#"<Binary ID="0">eG1s</Binary>"#, &header);
         assert!(matches!(res, Err(ParseXmlError::DuplicateAttachmentId(0))));
 
-        let res = parse_binaries(r#"<Binary ID="1">eG1s</Binary><Binary ID="1">eG1s</Binary>"#, &[]);
+        let res = parse_binaries(
+            r#"<Binary ID="1">eG1s</Binary><Binary ID="1">eG1s</Binary>"#,
+            &[],
+        );
         assert!(matches!(res, Err(ParseXmlError::DuplicateAttachmentId(1))));
 
         let db = parse_binaries(r#"<Binary ID="1">eG1s</Binary>"#, &header).unwrap();
@@ -428,8 +445,9 @@ mod tests {
 
         let mut encryptor = cipher();
         // decrypting and encrypting are the same for a stream cipher
-        let mut protect =
-            |value: &str| base64_engine::STANDARD.encode(encryptor.decrypt(value.as_bytes()).unwrap());
+        let mut protect = |value: &str| {
+            base64_engine::STANDARD.encode(encryptor.decrypt(value.as_bytes()).unwrap())
+        };
 
         let xml = format!(
             r#"<KeePassFile><Meta></Meta><Root><Group>
@@ -492,10 +510,13 @@ mod tests {
                </DeletedObjects>
             </Root>
         </KeePassFile>"#;
-        let mut cipher = crate::config::InnerCipherConfig::Plain.get_cipher(&[]).unwrap();
+        let mut cipher = crate::config::InnerCipherConfig::Plain
+            .get_cipher(&[])
+            .unwrap();
         let db = parse_xml(xml.as_bytes(), &[], &mut *cipher).unwrap();
         let kdbx = KeePassFile::db_to_xml(&db, &mut *cipher).unwrap();
-        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects).unwrap();
+        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects)
+            .unwrap();
         assert!(xml.contains("<DeletionTime>io8Y4g4AAAA=</DeletionTime>"));
     }
 }

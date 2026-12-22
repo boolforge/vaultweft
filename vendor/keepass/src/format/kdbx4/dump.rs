@@ -9,10 +9,10 @@ use crate::{
         hmac_block_stream,
         io::WriteLengthTaggedExt,
         kdbx4::{
-            KDBX4InnerHeader, KDBX4OuterHeader, HEADER_COMPRESSION_ID, HEADER_ENCRYPTION_IV, HEADER_END,
-            HEADER_KDF_PARAMS, HEADER_MASTER_SEED, HEADER_MASTER_SEED_SIZE, HEADER_OUTER_ENCRYPTION_ID,
-            INNER_HEADER_BINARY_ATTACHMENTS, INNER_HEADER_END, INNER_HEADER_RANDOM_STREAM_ID,
-            INNER_HEADER_RANDOM_STREAM_KEY,
+            KDBX4InnerHeader, KDBX4OuterHeader, HEADER_COMPRESSION_ID, HEADER_ENCRYPTION_IV,
+            HEADER_END, HEADER_KDF_PARAMS, HEADER_MASTER_SEED, HEADER_MASTER_SEED_SIZE,
+            HEADER_OUTER_ENCRYPTION_ID, INNER_HEADER_BINARY_ATTACHMENTS, INNER_HEADER_END,
+            INNER_HEADER_RANDOM_STREAM_ID, INNER_HEADER_RANDOM_STREAM_KEY,
         },
         variant_dictionary::VariantDictionary,
     },
@@ -28,7 +28,9 @@ pub fn dump_kdbx4(
     writer: &mut dyn Write,
 ) -> Result<(), DatabaseSaveError> {
     if db.config.version != crate::CURRENT_TARGET_DATABASE_VERSION {
-        return Err(DatabaseSaveError::UnsupportedVersion(db.config.version.clone()));
+        return Err(DatabaseSaveError::UnsupportedVersion(
+            db.config.version.clone(),
+        ));
     }
 
     // generate encryption keys and seeds on the fly when saving
@@ -76,12 +78,16 @@ pub fn dump_kdbx4(
     let master_key = crypt::calculate_sha256(&[&master_seed, &transformed_key]);
 
     // verify credentials
-    let hmac_key = crypt::calculate_sha512(&[&master_seed, &transformed_key, &hmac_block_stream::HMAC_KEY_END]);
+    let hmac_key = crypt::calculate_sha512(&[
+        &master_seed,
+        &transformed_key,
+        &hmac_block_stream::HMAC_KEY_END,
+    ]);
     let header_hmac_key = hmac_block_stream::get_hmac_block_key(u64::MAX, &hmac_key);
 
     #[allow(clippy::expect_used)] // HMAC key is always correctly sized, so this can't fail
-    let header_hmac =
-        crypt::calculate_hmac(&[&header_data], &header_hmac_key).expect("HMAC key always correctly sized");
+    let header_hmac = crypt::calculate_hmac(&[&header_data], &header_hmac_key)
+        .expect("HMAC key always correctly sized");
 
     writer.write_all(&header_hmac)?;
 
@@ -174,7 +180,11 @@ impl KDBX4InnerHeader {
         for attachment in header_attachments {
             writer.write_u8(INNER_HEADER_BINARY_ATTACHMENTS)?;
             writer.write_u32::<LittleEndian>((attachment.len() + 1) as u32)?;
-            writer.write_u8(if attachment.is_protected() { 0x01 } else { 0x00 })?;
+            writer.write_u8(if attachment.is_protected() {
+                0x01
+            } else {
+                0x00
+            })?;
             writer.write_all(attachment.get())?;
         }
 

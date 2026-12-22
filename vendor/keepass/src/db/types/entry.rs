@@ -9,9 +9,9 @@ use uuid::Uuid;
 use crate::{
     db::{
         attachment::{AttachmentMut, AttachmentRef},
-        fields, Attachment, AttachmentId, AutoType, Color, CustomDataItem, CustomIcon, CustomIconId,
-        CustomIconMut, CustomIconNotFoundError, CustomIconRef, GroupId, GroupMut, GroupRef, History, Icon,
-        Times, Value,
+        fields, Attachment, AttachmentId, AutoType, Color, CustomDataItem, CustomIcon,
+        CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, GroupId, GroupMut,
+        GroupRef, History, Icon, Times, Value,
     },
     Database,
 };
@@ -277,7 +277,10 @@ impl EntryRef<'_> {
     /// itself does not expose the per-entry name.
     pub fn attachments_named(&self) -> impl Iterator<Item = (&str, AttachmentRef<'_>)> {
         self.attachments.iter().map(move |(name, &attachment_id)| {
-            (name.as_str(), AttachmentRef::new(self.database, attachment_id))
+            (
+                name.as_str(),
+                AttachmentRef::new(self.database, attachment_id),
+            )
         })
     }
 
@@ -297,7 +300,11 @@ impl Deref for EntryRef<'_> {
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // entry existence is guaranteed
     fn deref(&self) -> &Self::Target {
         // UNWRAP safety: EntryRef can only be constructed with a valid EntryId
-        let entry = self.database.entries.get(&self.id).expect("Entry not found");
+        let entry = self
+            .database
+            .entries
+            .get(&self.id)
+            .expect("Entry not found");
 
         if let Some(n) = self.history_index {
             // UNWRAP safety: history existance checked on EntryRef creation
@@ -442,7 +449,11 @@ impl EntryMut<'_> {
     }
 
     /// Add an attachment to this entry with the given name and data.
-    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
+    pub fn add_attachment(
+        &mut self,
+        name: impl Into<String>,
+        data: Value<Vec<u8>>,
+    ) -> AttachmentMut<'_> {
         let id = AttachmentId::next_free(self.database);
 
         let entries: HashSet<(EntryId, Option<usize>)> =
@@ -502,9 +513,11 @@ impl EntryMut<'_> {
         if let Some(Icon::Custom(custom_icon_id)) = self.icon {
             // if this entry had a custom icon, remove this entry from the icon's reference list
             if let Some(mut custom_icon) = self.database.custom_icon_mut(custom_icon_id) {
-                custom_icon.entries.retain(|&(entry_id, entry_history_index)| {
-                    !(entry_id == id && entry_history_index == history_index)
-                });
+                custom_icon
+                    .entries
+                    .retain(|&(entry_id, entry_history_index)| {
+                        !(entry_id == id && entry_history_index == history_index)
+                    });
             }
         }
 
@@ -518,7 +531,10 @@ impl EntryMut<'_> {
     }
 
     /// Set a custom icon for this entry by its ID, removing any existing icon.
-    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
+    pub fn set_icon_custom(
+        &mut self,
+        custom_icon_id: CustomIconId,
+    ) -> Result<(), CustomIconNotFoundError> {
         self.set_icon_none();
 
         let id = self.id;
@@ -638,7 +654,11 @@ impl EntryMut<'_> {
             }
         }
 
-        let entry = self.database.entries.remove(&self.id).expect("Entry not found");
+        let entry = self
+            .database
+            .entries
+            .remove(&self.id)
+            .expect("Entry not found");
 
         // Remove from parent group
         let mut parent = self
@@ -671,7 +691,11 @@ impl Deref for EntryMut<'_> {
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // entry existence is guaranteed
     fn deref(&self) -> &Self::Target {
         // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
-        let entry = self.database.entries.get(&self.id).expect("Entry not found");
+        let entry = self
+            .database
+            .entries
+            .get(&self.id)
+            .expect("Entry not found");
 
         if let Some(n) = self.history_index {
             // UNWRAP safety: history existence checked on EntryMut creation
@@ -687,7 +711,11 @@ impl DerefMut for EntryMut<'_> {
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // entry existence is guaranteed
     fn deref_mut(&mut self) -> &mut Self::Target {
         // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
-        let entry = self.database.entries.get_mut(&self.id).expect("Entry not found");
+        let entry = self
+            .database
+            .entries
+            .get_mut(&self.id)
+            .expect("Entry not found");
 
         if let Some(n) = self.history_index {
             // UNWRAP safety: history existence checked on EntryMut creation
@@ -763,7 +791,11 @@ impl EntryTrack<'_> {
     }
 
     /// Add an attachment, tracking changes.
-    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
+    pub fn add_attachment(
+        &mut self,
+        name: impl Into<String>,
+        data: Value<Vec<u8>>,
+    ) -> AttachmentMut<'_> {
         self.times.last_modification = Some(Times::now());
         let mut this = self.as_mut();
         let id = this.add_attachment(name, data).id;
@@ -786,7 +818,10 @@ impl EntryTrack<'_> {
     }
 
     /// Set a custom icon for this entry by its ID, tracking changes.
-    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
+    pub fn set_icon_custom(
+        &mut self,
+        custom_icon_id: CustomIconId,
+    ) -> Result<(), CustomIconNotFoundError> {
         let mut this = self.as_mut();
         this.set_icon_custom(custom_icon_id)?;
         this.times.last_modification = Some(Times::now());
@@ -825,14 +860,20 @@ impl Deref for EntryTrack<'_> {
 
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // entry existence is guaranteed
     fn deref(&self) -> &Self::Target {
-        self.database.entries.get(&self.id).expect("Entry not found")
+        self.database
+            .entries
+            .get(&self.id)
+            .expect("Entry not found")
     }
 }
 
 impl DerefMut for EntryTrack<'_> {
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // entry existence is guaranteed
     fn deref_mut(&mut self) -> &mut Self::Target {
-        self.database.entries.get_mut(&self.id).expect("Entry not found")
+        self.database
+            .entries
+            .get_mut(&self.id)
+            .expect("Entry not found")
     }
 }
 
@@ -874,26 +915,47 @@ mod tests {
         assert_eq!(db.num_entries(), 1);
 
         assert_eq!(
-            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
+            db.entry(entry_id)
+                .unwrap()
+                .history
+                .clone()
+                .unwrap()
+                .entries
+                .len(),
             0
         );
 
-        assert_eq!(db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(), "Entry 1");
+        assert_eq!(
+            db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(),
+            "Entry 1"
+        );
 
         db.entry_mut(entry_id).unwrap().edit_tracking(|e| {
             e.set_unprotected(fields::TITLE, "Modified Entry 1");
             e.set(
                 fields::USERNAME,
-                crate::db::Value::unprotected(format!("modified_{}", e.get(fields::USERNAME).unwrap())),
+                crate::db::Value::unprotected(format!(
+                    "modified_{}",
+                    e.get(fields::USERNAME).unwrap()
+                )),
             );
 
-            e.add_attachment("Attachment 1", Value::protected(b"Attachment data".to_vec()));
+            e.add_attachment(
+                "Attachment 1",
+                Value::protected(b"Attachment data".to_vec()),
+            );
         });
 
         assert_eq!(db.num_attachments(), 1);
         assert_eq!(db.num_entries(), 1);
         assert_eq!(
-            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
+            db.entry(entry_id)
+                .unwrap()
+                .history
+                .clone()
+                .unwrap()
+                .entries
+                .len(),
             1
         );
 

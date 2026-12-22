@@ -158,8 +158,8 @@ impl std::str::FromStr for TOTP {
         secret.retain(|c| !c.is_whitespace());
         secret.make_ascii_uppercase();
 
-        let secret =
-            base32::decode(base32::Alphabet::Rfc4648 { padding: true }, &secret).ok_or(TOTPError::Base32)?;
+        let secret = base32::decode(base32::Alphabet::Rfc4648 { padding: true }, &secret)
+            .ok_or(TOTPError::Base32)?;
 
         Ok(TOTP {
             label,
@@ -176,9 +176,15 @@ impl TOTP {
     /// Get the one-time code for a specific unix timestamp
     pub fn value_at(&self, time: u64) -> OTPCode {
         let code = match self.algorithm {
-            TOTPAlgorithm::Sha1 => totp_custom::<Sha1>(self.period, self.digits, &self.secret, time),
-            TOTPAlgorithm::Sha256 => totp_custom::<Sha256>(self.period, self.digits, &self.secret, time),
-            TOTPAlgorithm::Sha512 => totp_custom::<Sha512>(self.period, self.digits, &self.secret, time),
+            TOTPAlgorithm::Sha1 => {
+                totp_custom::<Sha1>(self.period, self.digits, &self.secret, time)
+            }
+            TOTPAlgorithm::Sha256 => {
+                totp_custom::<Sha256>(self.period, self.digits, &self.secret, time)
+            }
+            TOTPAlgorithm::Sha512 => {
+                totp_custom::<Sha512>(self.period, self.digits, &self.secret, time)
+            }
         };
 
         let valid_for = Duration::from_secs(self.period - (time % self.period));
@@ -219,7 +225,10 @@ mod kdbx4_otp_tests {
     fn kdbx4_entry() -> Result<(), Box<dyn std::error::Error>> {
         // KDBX4 database format Base64 encodes ExpiryTime (and all other XML timestamps)
         let path = Path::new("tests/resources/test_db_kdbx4_with_totp_entry.kdbx");
-        let db = Database::open(&mut File::open(path)?, DatabaseKey::new().with_password("test"))?;
+        let db = Database::open(
+            &mut File::open(path)?,
+            DatabaseKey::new().with_password("test"),
+        )?;
 
         let otp_str =
             "otpauth://totp/KeePassXC:none?secret=JBSWY3DPEHPK3PXP&period=30&digits=6&issuer=KeePassXC";
@@ -299,13 +308,14 @@ mod kdbx4_otp_tests {
 
     #[test]
     fn totp_lenient_secret_and_algorithm_case() -> Result<(), TOTPError> {
-        let otp =
-            "otpauth://totp/X:a?secret=jbsw%20y3dp%20ehpk%203pxp&digits=6&algorithm=sha1".parse::<TOTP>()?;
+        let otp = "otpauth://totp/X:a?secret=jbsw%20y3dp%20ehpk%203pxp&digits=6&algorithm=sha1"
+            .parse::<TOTP>()?;
         assert_eq!(otp.get_secret(), "JBSWY3DPEHPK3PXP");
         assert_eq!(otp.algorithm, TOTPAlgorithm::Sha1);
         assert_eq!(otp.value_at(1234).code, "806863");
 
-        let otp = "otpauth://totp/X:a?secret=jbsw+y3dp+ehpk+3pxp&algorithm=sha256".parse::<TOTP>()?;
+        let otp =
+            "otpauth://totp/X:a?secret=jbsw+y3dp+ehpk+3pxp&algorithm=sha256".parse::<TOTP>()?;
         assert_eq!(otp.get_secret(), "JBSWY3DPEHPK3PXP");
         assert_eq!(otp.algorithm, TOTPAlgorithm::Sha256);
 

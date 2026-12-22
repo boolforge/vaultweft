@@ -42,7 +42,11 @@ pub(crate) fn unprotect_xml(
                 let value = base64_engine::STANDARD
                     .decode(value.trim_ascii())
                     .map_err(UnprotectError::from)?;
-                let value = Zeroizing::new(inner_decryptor.decrypt(&value).map_err(UnprotectError::from)?);
+                let value = Zeroizing::new(
+                    inner_decryptor
+                        .decrypt(&value)
+                        .map_err(UnprotectError::from)?,
+                );
                 let value = Zeroizing::new(base64_engine::STANDARD.encode(&*value));
 
                 unprotected.extend_from_slice(before);

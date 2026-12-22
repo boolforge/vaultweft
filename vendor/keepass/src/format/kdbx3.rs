@@ -84,7 +84,9 @@ fn parse_outer_header(data: &[u8]) -> Result<KDBX3Header, Kdbx3OuterHeaderError>
 
             // COMPRESSIONFLAGS - first byte determines compression of payload
             3 => {
-                compression = Some(CompressionConfig::try_from(LittleEndian::read_u32(entry_buffer))?);
+                compression = Some(CompressionConfig::try_from(LittleEndian::read_u32(
+                    entry_buffer,
+                ))?);
             }
 
             // MASTERSEED - Master seed for deriving the master key
@@ -108,7 +110,9 @@ fn parse_outer_header(data: &[u8]) -> Result<KDBX3Header, Kdbx3OuterHeaderError>
             // INNERRANDOMSTREAMID - specifies which cipher suite
             //                       to use for decrypting the inner protected values
             10 => {
-                inner_cipher = Some(InnerCipherConfig::try_from(LittleEndian::read_u32(entry_buffer))?);
+                inner_cipher = Some(InnerCipherConfig::try_from(LittleEndian::read_u32(
+                    entry_buffer,
+                ))?);
             }
 
             _ => {
@@ -183,12 +187,17 @@ pub enum Kdbx3OuterHeaderError {
 }
 
 /// Open, decrypt and parse a KeePass database from a source and a password
-pub(crate) fn parse_kdbx3(data: &[u8], db_key: &DatabaseKey) -> Result<Database, DatabaseOpenError> {
+pub(crate) fn parse_kdbx3(
+    data: &[u8],
+    db_key: &DatabaseKey,
+) -> Result<Database, DatabaseOpenError> {
     let (config, mut inner_decryptor, xml) = decrypt_kdbx3(data, db_key)?;
 
     // Parse XML data blocks
-    let mut db = crate::format::xml_db::parse_xml(&xml, &[], &mut *inner_decryptor)
-        .map_err(|e| DatabaseOpenError::Format(DatabaseFormatError::Kdbx3(Kdbx3OpenError::Xml(e))))?;
+    let mut db =
+        crate::format::xml_db::parse_xml(&xml, &[], &mut *inner_decryptor).map_err(|e| {
+            DatabaseOpenError::Format(DatabaseFormatError::Kdbx3(Kdbx3OpenError::Xml(e)))
+        })?;
 
     db.config = config;
 
@@ -202,10 +211,13 @@ pub(crate) fn decrypt_kdbx3(
     db_key: &DatabaseKey,
 ) -> Result<(DatabaseConfig, Box<dyn Cipher>, Vec<u8>), DatabaseOpenError> {
     let version = DatabaseVersion::parse(data)?;
-    let header = parse_outer_header(data)
-        .map_err(|e| DatabaseOpenError::Format(DatabaseFormatError::Kdbx3(Kdbx3OpenError::OuterHeader(e))))?;
+    let header = parse_outer_header(data).map_err(|e| {
+        DatabaseOpenError::Format(DatabaseFormatError::Kdbx3(Kdbx3OpenError::OuterHeader(e)))
+    })?;
 
-    let inner_decryptor = header.inner_cipher.get_cipher(&header.protected_stream_key)?;
+    let inner_decryptor = header
+        .inner_cipher
+        .get_cipher(&header.protected_stream_key)?;
 
     let config = DatabaseConfig {
         version,

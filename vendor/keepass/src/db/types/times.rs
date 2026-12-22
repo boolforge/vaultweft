@@ -1,4 +1,4 @@
-use time::{OffsetDateTime, PrimitiveDateTime, Time, macros::datetime};
+use time::{macros::datetime, OffsetDateTime, PrimitiveDateTime, Time};
 
 /// Timestamps for a Group or Entry.
 ///

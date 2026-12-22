@@ -3,8 +3,8 @@ use std::{
     ops::{Deref, DerefMut},
 };
 
-use time::PrimitiveDateTime;
 use thiserror::Error;
+use time::PrimitiveDateTime;
 use uuid::Uuid;
 
 use crate::{

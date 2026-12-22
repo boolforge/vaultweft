@@ -12,10 +12,10 @@ use crate::{
     format::{
         hmac_block_stream,
         kdbx4::{
-            KDBX4OuterHeader, HEADER_COMMENT, HEADER_COMPRESSION_ID, HEADER_ENCRYPTION_IV, HEADER_END,
-            HEADER_KDF_PARAMS, HEADER_MASTER_SEED, HEADER_OUTER_ENCRYPTION_ID, HEADER_PUBLIC_CUSTOM_DATA,
-            INNER_HEADER_BINARY_ATTACHMENTS, INNER_HEADER_END, INNER_HEADER_RANDOM_STREAM_ID,
-            INNER_HEADER_RANDOM_STREAM_KEY,
+            KDBX4OuterHeader, HEADER_COMMENT, HEADER_COMPRESSION_ID, HEADER_ENCRYPTION_IV,
+            HEADER_END, HEADER_KDF_PARAMS, HEADER_MASTER_SEED, HEADER_OUTER_ENCRYPTION_ID,
+            HEADER_PUBLIC_CUSTOM_DATA, INNER_HEADER_BINARY_ATTACHMENTS, INNER_HEADER_END,
+            INNER_HEADER_RANDOM_STREAM_ID, INNER_HEADER_RANDOM_STREAM_KEY,
         },
         variant_dictionary::VariantDictionary,
         DatabaseVersion,
@@ -26,11 +26,16 @@ use crate::{
 use super::KDBX4InnerHeader;
 
 /// Open, decrypt and parse a KeePass database from a source and key elements
-pub(crate) fn parse_kdbx4(data: &[u8], db_key: &DatabaseKey) -> Result<Database, DatabaseOpenError> {
+pub(crate) fn parse_kdbx4(
+    data: &[u8],
+    db_key: &DatabaseKey,
+) -> Result<Database, DatabaseOpenError> {
     let (config, header_attachments, mut inner_decryptor, xml) = decrypt_kdbx4(data, db_key)?;
 
     let mut db = crate::format::xml_db::parse_xml(&xml, &header_attachments, &mut *inner_decryptor)
-        .map_err(|e| DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::Xml(e))))?;
+        .map_err(|e| {
+            DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::Xml(e)))
+        })?;
 
     db.config = config;
 
@@ -42,12 +47,21 @@ pub(crate) fn parse_kdbx4(data: &[u8], db_key: &DatabaseKey) -> Result<Database,
 pub(crate) fn decrypt_kdbx4(
     data: &[u8],
     db_key: &DatabaseKey,
-) -> Result<(DatabaseConfig, Vec<Value<Vec<u8>>>, Box<dyn Cipher>, Vec<u8>), DatabaseOpenError> {
+) -> Result<
+    (
+        DatabaseConfig,
+        Vec<Value<Vec<u8>>>,
+        Box<dyn Cipher>,
+        Vec<u8>,
+    ),
+    DatabaseOpenError,
+> {
     let version = DatabaseVersion::parse(data)?;
 
     // parse header
-    let (outer_header, inner_header_start) = parse_outer_header(data)
-        .map_err(|e| DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::OuterHeader(e))))?;
+    let (outer_header, inner_header_start) = parse_outer_header(data).map_err(|e| {
+        DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::OuterHeader(e)))
+    })?;
 
     // split file into segments:
     //      header_data         - The outer header data
@@ -87,7 +101,8 @@ pub(crate) fn decrypt_kdbx4(
         .kdf_config
         .get_kdf_seeded(&outer_header.kdf_seed)
         .transform_key(&composite_key)?;
-    let master_key = crypt::calculate_sha256(&[outer_header.master_seed.as_ref(), &transformed_key]);
+    let master_key =
+        crypt::calculate_sha256(&[outer_header.master_seed.as_ref(), &transformed_key]);
 
     // verify credentials
     let hmac_key = crypt::calculate_sha512(&[
@@ -108,7 +123,9 @@ pub(crate) fn decrypt_kdbx4(
 
     // read encrypted payload from hmac-verified block stream
     let payload_encrypted = hmac_block_stream::read_hmac_block_stream(hmac_block_stream, &hmac_key)
-        .map_err(|e| DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::BlockStream(e))))?;
+        .map_err(|e| {
+            DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::BlockStream(e)))
+        })?;
 
     // Decrypt and decompress encrypted payload
     let payload_compressed = outer_header
@@ -122,8 +139,10 @@ pub(crate) fn decrypt_kdbx4(
         .decompress(&payload_compressed)?;
 
     // KDBX4 has inner header, too - parse it
-    let (header_attachments, inner_header, body_start) = parse_inner_header(&payload)
-        .map_err(|e| DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::InnerHeader(e))))?;
+    let (header_attachments, inner_header, body_start) =
+        parse_inner_header(&payload).map_err(|e| {
+            DatabaseOpenError::Format(DatabaseFormatError::Kdbx4(Kdbx4OpenError::InnerHeader(e)))
+        })?;
 
     // after inner header is one XML document
     let xml = payload
@@ -196,7 +215,9 @@ fn parse_outer_header(data: &[u8]) -> Result<(KDBX4OuterHeader, usize), Kdbx4Out
             }
 
             HEADER_COMPRESSION_ID => {
-                compression_config = Some(CompressionConfig::try_from(LittleEndian::read_u32(entry_buffer))?);
+                compression_config = Some(CompressionConfig::try_from(LittleEndian::read_u32(
+                    entry_buffer,
+                ))?);
             }
 
             HEADER_MASTER_SEED => master_seed = Some(entry_buffer.to_vec()),
@@ -204,8 +225,8 @@ fn parse_outer_header(data: &[u8]) -> Result<(KDBX4OuterHeader, usize), Kdbx4Out
             HEADER_ENCRYPTION_IV => outer_iv = Some(entry_buffer.to_vec()),
 
             HEADER_KDF_PARAMS => {
-                let vd =
-                    VariantDictionary::parse(entry_buffer).map_err(Kdbx4OuterHeaderError::ParseKdfConfig)?;
+                let vd = VariantDictionary::parse(entry_buffer)
+                    .map_err(Kdbx4OuterHeaderError::ParseKdfConfig)?;
 
                 let (kconf, kseed) = vd.try_into()?;
                 kdf_config = Some(kconf);
@@ -213,8 +234,8 @@ fn parse_outer_header(data: &[u8]) -> Result<(KDBX4OuterHeader, usize), Kdbx4Out
             }
 
             HEADER_PUBLIC_CUSTOM_DATA => {
-                let vd =
-                    VariantDictionary::parse(entry_buffer).map_err(Kdbx4OuterHeaderError::ParseCustomData)?;
+                let vd = VariantDictionary::parse(entry_buffer)
+                    .map_err(Kdbx4OuterHeaderError::ParseCustomData)?;
 
                 public_custom_data = Some(vd)
             }
@@ -316,12 +337,15 @@ fn parse_inner_header(
             INNER_HEADER_END => break,
 
             INNER_HEADER_RANDOM_STREAM_ID => {
-                inner_random_stream = Some(InnerCipherConfig::try_from(LittleEndian::read_u32(entry_buffer))?);
+                inner_random_stream = Some(InnerCipherConfig::try_from(LittleEndian::read_u32(
+                    entry_buffer,
+                ))?);
             }
 
             INNER_HEADER_RANDOM_STREAM_KEY => inner_random_stream_key = Some(entry_buffer.to_vec()),
 
-            #[allow(clippy::indexing_slicing)] // we check entry buffer length at the beginning of the block
+            #[allow(clippy::indexing_slicing)]
+            // we check entry buffer length at the beginning of the block
             INNER_HEADER_BINARY_ATTACHMENTS => {
                 if entry_buffer.is_empty() {
                     return Err(Kdbx4InnerHeaderError::UnexpectedEof);

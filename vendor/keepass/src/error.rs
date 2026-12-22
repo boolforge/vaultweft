@@ -1,11 +1,14 @@
 //! Error types that this crate can return
 
 pub use crate::{
-    config::{CompressionConfigError, InnerCipherConfigError, KdfConfigError, OuterCipherConfigError},
+    config::{
+        CompressionConfigError, InnerCipherConfigError, KdfConfigError, OuterCipherConfigError,
+    },
     crypt::CryptographyError,
     db::{
-        CustomIconNotFoundError, DatabaseFormatError, DatabaseOpenError, DestinationGroupNotFoundError,
-        DuplicateEntryIdError, DuplicateGroupIdError, MoveGroupError, ParseColorError,
+        CustomIconNotFoundError, DatabaseFormatError, DatabaseOpenError,
+        DestinationGroupNotFoundError, DuplicateEntryIdError, DuplicateGroupIdError,
+        MoveGroupError, ParseColorError,
     },
     format::{
         hmac_block_stream::BlockStreamError,

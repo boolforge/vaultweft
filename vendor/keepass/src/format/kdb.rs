@@ -55,7 +55,9 @@ impl TryFrom<&[u8]> for KDBHeader {
 }
 
 fn from_utf8(data: &[u8]) -> String {
-    String::from_utf8_lossy(data).trim_end_matches('\0').to_owned()
+    String::from_utf8_lossy(data)
+        .trim_end_matches('\0')
+        .to_owned()
 }
 
 fn expected_group_field_size(ftype: u16) -> Option<u32> {
@@ -144,16 +146,16 @@ fn parse_groups(
 
             // End of group
             0xffff => {
-                let group_id = parsing_gid.ok_or(DatabaseOpenError::Format(DatabaseFormatError::Kdb(
-                    KdbOpenError::InvalidGroupId(None),
-                )))?;
+                let group_id = parsing_gid.ok_or(DatabaseOpenError::Format(
+                    DatabaseFormatError::Kdb(KdbOpenError::InvalidGroupId(None)),
+                ))?;
 
-                let level = parsing_level.ok_or(DatabaseOpenError::Format(DatabaseFormatError::Kdb(
-                    KdbOpenError::InvalidGroupLevel {
+                let level = parsing_level.ok_or(DatabaseOpenError::Format(
+                    DatabaseFormatError::Kdb(KdbOpenError::InvalidGroupLevel {
                         current: None,
                         expected: branch.len() as u16,
-                    },
-                )))? as usize;
+                    }),
+                ))? as usize;
 
                 let name = parsing_name.clone().unwrap_or_else(|| String::from(""));
 
@@ -344,15 +346,12 @@ fn parse_entries(
             }
 
             0xffff => {
-                let gid = parsing_gid.ok_or(DatabaseOpenError::Format(DatabaseFormatError::Kdb(
-                    KdbOpenError::InvalidGroupId(None),
-                )))?;
-                let group_id =
-                    *gid_map
-                        .get(&gid)
-                        .ok_or(DatabaseOpenError::Format(DatabaseFormatError::Kdb(
-                            KdbOpenError::InvalidGroupId(Some(gid)),
-                        )))?;
+                let gid = parsing_gid.ok_or(DatabaseOpenError::Format(
+                    DatabaseFormatError::Kdb(KdbOpenError::InvalidGroupId(None)),
+                ))?;
+                let group_id = *gid_map.get(&gid).ok_or(DatabaseOpenError::Format(
+                    DatabaseFormatError::Kdb(KdbOpenError::InvalidGroupId(Some(gid))),
+                ))?;
 
                 #[allow(clippy::expect_used)] // group_id was checked before
                 let mut group = db.group_mut(group_id).expect("group must exist");
@@ -396,13 +395,16 @@ pub(crate) fn parse_kdb(data: &[u8], db_key: &DatabaseKey) -> Result<Database, D
     let version = DatabaseVersion::KDB(header.subversion as u16);
 
     // Rest of file after header is payload
-    let payload_encrypted = data.get(HEADER_SIZE..).ok_or(DatabaseOpenError::UnexpectedEof)?;
+    let payload_encrypted = data
+        .get(HEADER_SIZE..)
+        .ok_or(DatabaseOpenError::UnexpectedEof)?;
 
     // derive master key from composite key, transform_seed, transform_rounds and master_seed
     let key_elements = db_key.get_key_elements()?;
     let key_elements: Vec<&[u8]> = key_elements.iter().map(|v| &v[..]).collect();
     let composite_key = if key_elements.len() == 1 {
-        #[allow(clippy::indexing_slicing, clippy::expect_used)] // key_elements is guaranteed to be 1 byte
+        #[allow(clippy::indexing_slicing, clippy::expect_used)]
+        // key_elements is guaranteed to be 1 byte
         let key_element: [u8; 32] = key_elements[0]
             .try_into()
             .expect("initializing from single element should always succeed");

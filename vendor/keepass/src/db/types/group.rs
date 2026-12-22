@@ -9,8 +9,8 @@ use uuid::Uuid;
 
 use crate::{
     db::{
-        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Entry,
-        EntryId, EntryMut, EntryRef, Icon, Times,
+        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
+        CustomIconRef, Entry, EntryId, EntryMut, EntryRef, Icon, Times,
     },
     Database,
 };
@@ -371,7 +371,10 @@ impl GroupMut<'_> {
     ///         e.set_unprotected(fields::TITLE, "My entry with defined UUID");
     ///     });
     /// ```
-    pub fn add_entry_with_id(&mut self, id: EntryId) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
+    pub fn add_entry_with_id(
+        &mut self,
+        id: EntryId,
+    ) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
         if self.database.entries.contains_key(&id) {
             return Err(DuplicateEntryIdError(id));
         }
@@ -402,7 +405,10 @@ impl GroupMut<'_> {
     ///     .unwrap()
     ///     .edit(|g| g.name = "Pinned group".to_string());
     /// ```
-    pub fn add_group_with_id(&mut self, id: GroupId) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
+    pub fn add_group_with_id(
+        &mut self,
+        id: GroupId,
+    ) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
         if self.database.groups.contains_key(&id) {
             return Err(DuplicateGroupIdError(id));
         }
@@ -495,7 +501,10 @@ impl GroupMut<'_> {
     }
 
     /// Set a custom icon for this group by its ID, removing any existing icon.
-    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
+    pub fn set_icon_custom(
+        &mut self,
+        custom_icon_id: CustomIconId,
+    ) -> Result<(), CustomIconNotFoundError> {
         self.set_icon_none();
 
         let id = self.id;
@@ -570,12 +579,14 @@ impl GroupMut<'_> {
         }
 
         // Remove from old parent
-        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that old_parent_id exists
+        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
+        // we checked that old_parent_id exists
         let mut old_parent = self.database.group_mut(old_parent_id).unwrap();
         old_parent.groups.shift_remove(&self.id);
 
         // Insert into new parent
-        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that new_parent_id exists
+        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
+        // we checked that new_parent_id exists
         let mut new_parent = self.database.group_mut(new_parent_id).unwrap();
         new_parent.groups.insert(self.id);
 
@@ -777,7 +788,10 @@ impl Deref for GroupTrack<'_> {
 impl DerefMut for GroupTrack<'_> {
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // group existence is guaranteed
     fn deref_mut(&mut self) -> &mut Self::Target {
-        self.database.groups.get_mut(&self.id).expect("Group not found")
+        self.database
+            .groups
+            .get_mut(&self.id)
+            .expect("Group not found")
     }
 }
 
@@ -796,7 +810,11 @@ mod group_tests {
     fn get() {
         let mut db = Database::new();
 
-        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
+        let general_group_id = db
+            .root_mut()
+            .add_group()
+            .edit(|g| g.name = "General".into())
+            .id();
 
         let sample_entry_id = db
             .group_mut(general_group_id)
@@ -836,7 +854,11 @@ mod group_tests {
     fn get_mut() {
         let mut db = Database::new();
 
-        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
+        let general_group_id = db
+            .root_mut()
+            .add_group()
+            .edit(|g| g.name = "General".into())
+            .id();
 
         let sample_entry_id = db
             .group_mut(general_group_id)
