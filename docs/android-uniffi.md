@@ -9,8 +9,8 @@ The Rust core now exposes a deliberately small UniFFI surface in
   keepass-rs parser and a master password.
 - `open_vault_with_keyfile(data, password_utf8, keyfile)` delegates key-file
   parsing to keepass-rs.
-- `VaultSession.list_entries()` returns UUID, group path, title, username and
-  URL metadata, never passwords.
+- `VaultSession.list_entries()` returns UUID, group path, title, username, URL
+  and a `has_password` flag, never password contents.
 - `VaultSession.password_bytes_for_entry(id)` returns a `SecretBytes` object
   only on explicit request. Read `SecretBytes.len()` and then retrieve bytes
   individually with `SecretBytes.byte_at(index)`. This avoids creating a
@@ -29,17 +29,21 @@ unprotected-value drop behavior.
 
 ## Credential handling contract
 
-Pass the master password as UTF-8 bytes, not a Kotlin `String`. The Rust
-boundary consumes and zeroizes its byte buffer, zeroizes the temporary Rust
-string, and hands the password to the upstream zeroizing `DatabaseKey`.
-The Android caller must also wipe its own mutable `ByteArray` after the call.
-Key-file input buffers are likewise zeroized in Rust after the upstream key
-object has been constructed; the upstream `DatabaseKey` owns its own
-zeroize-on-drop copy for the duration of the open operation.
+The FFI accepts the master password as UTF-8 bytes, not a Kotlin `String`. The
+Rust boundary consumes and zeroizes its byte buffer, zeroizes the temporary
+Rust string, and hands the password to the upstream zeroizing `DatabaseKey`.
+The Android caller also wipes its mutable `ByteArray` after the call. Key-file
+input buffers are likewise zeroized in Rust after the upstream key object has
+been constructed; the upstream `DatabaseKey` owns its own zeroize-on-drop copy
+for the duration of the open operation.
 
-Do not persist passwords in Compose state, saved state, logs, analytics or
-crash reports. Keep a session handle only while the vault is unlocked and
-release it on lock / background timeout.
+Android's text input API currently requires a transient Kotlin `String` in
+Compose state. It is not saveable, is cleared as soon as unlock starts, and is
+never logged or sent to analytics; its immutable backing memory cannot be
+explicitly zeroized. The UTF-8 byte copy is wiped in `finally`. Do not add
+saved-state, autofill, analytics or crash-report persistence for this field.
+The Rust session is released on explicit lock, Back, or composable disposal.
+An inactivity/background lock timeout remains future work.
 
 ## Native build and binding generation
 
@@ -63,11 +67,17 @@ Run the normal Android build from the repository root:
 The task requires JDK 17, Android SDK 36, an installed Android NDK, and Rust
 stable with rustup. `ANDROID_NDK_HOME` may select a specific NDK installation.
 
-## Explicitly not complete yet
+## Android runtime integration status
 
-The Gradle build now invokes the native preparation script and includes the
-generated Kotlin and JNI directories. This integration is not yet verified by
-a successful Android CI run, and the Compose UI does not yet call the API.
-Therefore Gate 1 remains **open** until CI proves binding compilation and both
-ABI packages, and an Android test opens a real KDBX fixture through SAF on a
-device or emulator.
+Compose now uses the generated UniFFI API. SAF opens the database and optional
+key file; streams are bounded to 128 MiB and 1 MiB respectively. Password
+conversion and KDBX parsing run on `Dispatchers.IO`; temporary input arrays are
+zeroized in `finally`. The UI lists non-secret entry metadata, reveals a
+password only after an explicit action, wipes the copied bytes, closes the
+Rust secret handle, and auto-hides the displayed string after 30 seconds. The
+vault can be locked explicitly or with Back, which releases the Rust session.
+
+This code still needs a successful CI build after the UI wiring, fixture-backed
+Android instrumentation tests through SAF, wrong-credential and key-file
+coverage, lifecycle/inactivity testing, and a real-device test. Gate 1 remains
+**open** until those checks pass. KDBX writing remains disabled.

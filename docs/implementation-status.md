@@ -8,8 +8,8 @@ This file is the source of truth for what exists. A roadmap item is not a suppor
 - [x] Minimal Cargo workspace and platform-independent core crate.
 - [x] Rust formatting, tests, and Clippy CI workflow.
 - [x] Native Android Gradle project, checksum-pinned wrapper, Compose shell and reproducible debug build.
-- [x] Android SAF document selection and metadata display; content is not yet read or decrypted.
-- [ ] UniFFI Android runtime integration. Gradle now generates Kotlin bindings from the host cdylib and packages Rust libraries for arm64-v8a and x86_64 through cargo-ndk; JNA is included. Generated bindings are not yet called by Compose/SAF and Android build CI must pass before this gate can be closed.
+- [x] Android SAF database and optional key-file selection, bounded streaming reads, and credential entry.
+- [ ] UniFFI Android runtime integration. Compose now calls the generated API for password/key-file opening, entry listing, explicit password reveal and lock. Gradle generates bindings and packages arm64-v8a/x86_64 with JNA. CI must pass for this UI revision; fixture-backed SAF instrumentation, lifecycle/inactivity handling and real-device verification remain open.
 - [ ] NFC IsoDep and USB Host transport prototypes.
 - [x] Pinned, vendored keepass-rs 0.18.9 parser integration for KDB/KDBX3/KDBX4.
 - [x] Narrow UniFFI Rust API delegates password/keyfile opening and entry metadata to the upstream parser; explicit password retrieval uses a Rust-owned SecretBytes object with scalar byte access to avoid an unzeroized temporary Rust Vec; its internal buffer is zeroized on drop and Kotlin must wipe its assembled ByteArray. The vendored upstream Value<T> also zeroizes unprotected entry-field and attachment values on drop; the workspace has a regression test for this behavior. No second KDBX data model or cryptography implementation.

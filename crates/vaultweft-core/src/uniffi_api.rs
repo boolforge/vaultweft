@@ -38,6 +38,8 @@ pub struct EntrySummary {
     pub username: Option<String>,
     /// Entry URL, if present.
     pub url: Option<String>,
+    /// Whether a password is available for explicit reveal.
+    pub has_password: bool,
 }
 
 /// Secret bytes returned only for an explicitly requested field.
@@ -181,6 +183,7 @@ impl VaultSession {
                     title: entry.get_title().map(str::to_owned),
                     username: entry.get_username().map(str::to_owned),
                     url: entry.get_url().map(str::to_owned),
+                    has_password: entry.get_password().is_some(),
                 });
             }
 

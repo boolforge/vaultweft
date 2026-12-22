@@ -32,7 +32,9 @@ generated bindings or native binaries into tracked source directories.
 
 ## Runtime boundary
 
-This build step only makes the Rust bridge available to the app. It does not
-claim that the Compose UI opens or decrypts a vault. SAF loading, bounded file
-reads, credential entry, lifecycle handling, and real-device KDBX verification
-remain separate integration work.
+Compose now invokes the generated API: it opens a selected SAF database and
+optional key file, performs bounded reads and parsing off the main thread,
+lists entry metadata, reveals passwords only on request, and releases the Rust
+session on lock. CI still needs to validate this UI revision, and fixture-backed
+SAF instrumentation, inactivity handling and real-device KDBX verification
+remain open.
