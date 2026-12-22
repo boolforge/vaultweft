@@ -13,10 +13,7 @@ pub use keepass::DatabaseKey;
 /// This is deliberately read-only. The upstream engine's KDBX 4.1 writer is
 /// experimental and may discard fields it does not model; Vaultweft does not
 /// expose that writer until interoperability and preservation tests pass.
-pub fn parse_database(
-    bytes: &[u8],
-    key: DatabaseKey,
-) -> Result<Database, impl std::error::Error> {
+pub fn parse_database(bytes: &[u8], key: DatabaseKey) -> Result<Database, impl std::error::Error> {
     Database::parse(bytes, key)
 }
 
@@ -44,7 +41,7 @@ impl VaultState {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_database, DatabaseKey, VaultState};
+    use super::{DatabaseKey, VaultState, parse_database};
 
     #[test]
     fn rejects_empty_database_without_panicking() {
