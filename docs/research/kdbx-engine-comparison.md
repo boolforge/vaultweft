@@ -51,7 +51,9 @@ These are unusually broad reuse opportunities. They are documentation claims, no
 - `keepass_rs` 0.2.0 docs: https://docs.rs/keepass-rs/0.2.0/keepass_rs/
 - `keepass_rs` source overview: https://docs.rs/keepass-rs/0.2.0/src/keepass_rs/lib.rs.html
 - `keepass` 0.18.9 docs: https://docs.rs/keepass/0.18.9/keepass/
-- `keepass` crate source manifest: https://github.com/sseemayer/keepass-rs/blob/master/Cargo.toml\n- `kplib` 0.31.0 docs and upstream fork: https://docs.rs/kplib/latest/keepass/ and https://github.com/pepa65/keepass-rs/tree/new\n- `keepassxcr` 0.2.0: https://docs.rs/crate/keepassxcr/0.2.0
+- `keepass` crate source manifest: https://github.com/sseemayer/keepass-rs/blob/master/Cargo.toml
+- `kplib` 0.31.0 docs and upstream fork: https://docs.rs/kplib/latest/keepass/ and https://github.com/pepa65/keepass-rs/tree/new
+- `keepassxcr` 0.2.0: https://docs.rs/crate/keepassxcr/0.2.0
 - `keepassxcr` crate: https://crates.io/crates/keepassxcr
 
 **Evidence boundary:** documentation establishes advertised scope only. No candidate has been integrated, audited, or proven compatible with Vaultweft's complete requirements. The `keepass-rs` docs.rs crate's source provenance remains unresolved and is a blocker, not an administrative detail.
