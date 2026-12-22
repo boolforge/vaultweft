@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "org.boolforge.vaultweft"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "org.boolforge.vaultweft"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
     }
