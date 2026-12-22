@@ -199,18 +199,19 @@ mod bounded_block_stream_tests {
         let key = GenericArray::<u8, U64>::default();
         let mut stream = Vec::new();
 
-        for (index, block) in [b"four".as_slice(), b"five".as_slice()].into_iter().enumerate() {
+        for (index, block) in [b"four".as_slice(), b"five".as_slice()]
+            .into_iter()
+            .enumerate()
+        {
             let index = u64::try_from(index).expect("test block index fits u64");
             let index_bytes = index.to_le_bytes();
             let size_bytes = u32::try_from(block.len())
                 .expect("test block length fits u32")
                 .to_le_bytes();
             let block_key = get_hmac_block_key(index, &key);
-            let hmac = crate::crypt::calculate_hmac(
-                &[&index_bytes, &size_bytes, block],
-                &block_key,
-            )
-            .expect("valid HMAC key");
+            let hmac =
+                crate::crypt::calculate_hmac(&[&index_bytes, &size_bytes, block], &block_key)
+                    .expect("valid HMAC key");
             stream.extend_from_slice(hmac.as_slice());
             stream.extend_from_slice(&size_bytes);
             stream.extend_from_slice(block);
