@@ -26,6 +26,8 @@ See:
 - [Architecture and implementation boundaries](docs/architecture.md)
 - [Implementation status and verification gates](docs/implementation-status.md)
 - [Security policy](SECURITY.md)
+- [Threat model and release gates](docs/security/threat-model.md)
+- [Dependency evaluation: KDBX, UniFFI and YubiKey](docs/research/dependency-evaluation.md)
 
 ## Development
 
