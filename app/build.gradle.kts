@@ -47,6 +47,8 @@ val prepareVaultweftNative by tasks.registering(Exec::class) {
         rootProject.fileTree("vendor/keepass/src"),
         rootProject.file("Cargo.toml"),
         rootProject.file("Cargo.lock"),
+        rootProject.file("rust-toolchain.toml"),
+        rootProject.file("vendor/keepass/Cargo.toml"),
         rootProject.file("scripts/build-android-native.sh"),
         rootProject.file("crates/vaultweft-core/uniffi.toml"),
     )

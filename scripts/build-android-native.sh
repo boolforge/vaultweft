@@ -19,11 +19,11 @@ if ! command -v cargo >/dev/null 2>&1 || ! command -v rustup >/dev/null 2>&1; th
   echo "Rust stable (cargo and rustup) is required; install it before running this task." >&2
   exit 1
 fi
-if ! command -v cargo-ndk >/dev/null 2>&1; then
-  cargo install cargo-ndk --version 4.1.2 --locked
+if ! command -v cargo-ndk >/dev/null 2>&1 || ! cargo ndk --version 2>&1 | grep -q '4.1.2'; then
+  cargo install cargo-ndk --version 4.1.2 --locked --force
 fi
-if ! command -v uniffi-bindgen >/dev/null 2>&1; then
-  cargo install uniffi --version 0.33.0 --features cli --locked
+if ! command -v uniffi-bindgen >/dev/null 2>&1 || ! uniffi-bindgen --version 2>&1 | grep -q '0.33.0'; then
+  cargo install uniffi --version 0.33.0 --features cli --locked --force
 fi
 rustup target add aarch64-linux-android x86_64-linux-android
 BINDINGS_DIR="$ROOT/app/build/generated/source/uniffi"

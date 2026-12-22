@@ -2,6 +2,7 @@ name: Android
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -9,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.event_name }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  group: android-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +39,11 @@ jobs:
           cache-provider: basic
       - name: Run Android tests and assemble native debug APK
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify native libraries in APK
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libvaultweft_core.so'
+          unzip -Z1 "$apk" | grep -Fx 'lib/x86_64/libvaultweft_core.so'
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
