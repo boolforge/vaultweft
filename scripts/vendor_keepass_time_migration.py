@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -352,6 +353,53 @@ meta = meta_path.read_text()
 meta = meta.replace("use chrono::NaiveDateTime;", "use time::PrimitiveDateTime;")
 meta = meta.replace("Option<NaiveDateTime>", "Option<PrimitiveDateTime>")
 meta_path.write_text(meta)
+
+types_mod_path = VENDOR / "src/db/types/mod.rs"
+types_mod = types_mod_path.read_text()
+types_mod = types_mod.replace("use chrono::NaiveDateTime;", "use time::PrimitiveDateTime;")
+types_mod = types_mod.replace("Option<NaiveDateTime>", "Option<PrimitiveDateTime>")
+types_mod_path.write_text(types_mod)
+
+def patch_xml_test(path: Path, pattern: str, replacement: str, import_old: str | None = None, import_new: str | None = None) -> None:
+    source = path.read_text()
+    if import_old and import_new:
+        source = source.replace(import_old, import_new)
+    source, count = re.subn(pattern, replacement, source)
+    if count == 0:
+        raise SystemExit(f"no timestamp test patterns found in {path.relative_to(ROOT)}")
+    if "fn parse_datetime(" not in source:
+        source = source.replace(
+            "    use super::*;",
+            """    use super::*;
+
+    fn parse_datetime(value: &str) -> time::PrimitiveDateTime {
+        let format = time::format_description::parse(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]",
+        )
+        .unwrap();
+        time::PrimitiveDateTime::parse(value, &format).unwrap()
+    }""",
+            1,
+        )
+    path.write_text(source)
+
+patch_xml_test(
+    VENDOR / "src/format/xml_db/times.rs",
+    r'chrono::NaiveDateTime::parse_from_str\("([^"]+)", "%Y-%m-%dT%H:%M:%S"\)\.unwrap\(\)',
+    r'parse_datetime("\1")',
+)
+patch_xml_test(
+    VENDOR / "src/format/xml_db/meta.rs",
+    r'NaiveDateTime::from_str\("([^"]+)"\)\.unwrap\(\)',
+    r'parse_datetime("\1")',
+    "use chrono::NaiveDateTime;",
+    "use time::PrimitiveDateTime;",
+)
+patch_xml_test(
+    VENDOR / "src/format/xml_db/mod.rs",
+    r'chrono::NaiveDateTime::parse_from_str\("([^"]+)", "%Y-%m-%dT%H:%M:%S"\)\.unwrap\(\)',
+    r'parse_datetime("\1")',
+)
 
 core_manifest_path = ROOT / "crates/vaultweft-core/Cargo.toml"
 core_manifest = core_manifest_path.read_text()
