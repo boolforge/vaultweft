@@ -28,6 +28,7 @@ See:
 - [Security policy](SECURITY.md)
 - [Threat model and release gates](docs/security/threat-model.md)
 - [Dependency evaluation: KDBX, UniFFI and YubiKey](docs/research/dependency-evaluation.md)
+- [KDBX engine reuse comparison](docs/research/kdbx-engine-comparison.md)
 
 ## Development
 
