@@ -5,6 +5,9 @@
 //! This crate does not implement cryptographic primitives itself.
 
 mod kdbx_policy;
+pub mod uniffi_api;
+
+uniffi::setup_scaffolding!();
 
 pub use kdbx_policy::{KdbxPolicyError, KdbxResourcePolicy};
 /// Upstream key container. Callers own credential collection and lifetime.

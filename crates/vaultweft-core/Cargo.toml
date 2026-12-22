@@ -5,8 +5,13 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 keepass = { version = "=0.18.9", path = "../../vendor/keepass", default-features = false }
+uniffi = "=0.33.0"
+zeroize = "1"
 
 [dev-dependencies]
 # Enable the upstream writer only in tests; production builds remain read-only.
