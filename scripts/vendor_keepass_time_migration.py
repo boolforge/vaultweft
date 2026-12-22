@@ -317,6 +317,24 @@ impl Times {
 '''
 (VENDOR / "src/db/types/times.rs").write_text(times)
 
+merge_path = VENDOR / "src/db/merge.rs"
+merge = merge_path.read_text()
+merge = merge.replace("use chrono::NaiveDateTime;", "use time::PrimitiveDateTime;")
+merge = merge.replace("Option<&chrono::NaiveDateTime>", "Option<&PrimitiveDateTime>")
+merge = merge.replace(
+    "fn at(secs: i64) -> chrono::NaiveDateTime {\n        chrono::DateTime::from_timestamp(secs, 0).unwrap().naive_utc()\n    }",
+    "fn at(secs: i64) -> PrimitiveDateTime {\n        Times::epoch() + time::Duration::seconds(secs)\n    }",
+)
+merge = merge.replace(
+    "Option<chrono::NaiveDateTime>",
+    "Option<PrimitiveDateTime>",
+)
+merge = merge.replace(
+    "fn later(secs: i64) -> chrono::NaiveDateTime {\n        Times::now() + chrono::TimeDelta::seconds(secs)\n    }",
+    "fn later(secs: i64) -> PrimitiveDateTime {\n        Times::now() + time::Duration::seconds(secs)\n    }",
+)
+merge_path.write_text(merge)
+
 core_manifest_path = ROOT / "crates/vaultweft-core/Cargo.toml"
 core_manifest = core_manifest_path.read_text()
 core_manifest = replace_once(
