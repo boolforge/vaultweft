@@ -5,11 +5,11 @@ on:
   pull_request:
   workflow_dispatch:
 
-# For a PR branch, head_ref is the source branch name. For a normal push,
-# ref_name is the same branch-name form. This makes push and pull_request
-# events share one concurrency group without coupling unrelated branches.
+# For same-repository PRs, head_repo.full_name matches github.repository and
+# head_ref matches ref_name. Fork PRs retain a separate repository namespace,
+# so they cannot cancel a same-named branch in the base repository.
 concurrency:
-  group: rust-${{ github.head_ref || github.ref_name }}
+  group: rust-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
