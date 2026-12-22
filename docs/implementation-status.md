@@ -27,10 +27,10 @@ Pass when formatting, workspace tests, and Clippy pass in GitHub Actions.
 Build a minimal Android application that loads the Rust library through generated UniFFI bindings. Verify supported ABI packaging and lifecycle behavior before adding vault logic.
 
 ### Gate 2 — KDBX compatibility
-Select a maintained KDBX implementation after dependency review. Test opening and saving fixtures created by KeePassXC across supported KDBX versions and KDF/cipher combinations.
+Select a maintained KDBX implementation after dependency review. Test opening and saving fixtures created by KeePassXC and KeePassDX across supported KDBX versions and KDF/cipher combinations. Include password-only, keyfile, and KeePassXC-compatible HMAC-SHA1 challenge-response cases; explicitly reject unverified KeeChallenge sidecar compatibility claims.
 
 ### Gate 3 — YubiKey transport and challenge-response
-Prototype NFC and USB transports separately. Validate APDU framing and Slot 2 behavior against official documentation and hardware test vectors. Never write a slot or change a PIN in automated tests without explicit test-device safeguards.
+Prototype NFC and USB transports separately using the documented Android SDK paths. Validate HMAC-SHA1 challenge-response semantics, APDU framing, Slot 2 behavior, touch/cancel handling, and cross-app database compatibility against official documentation, real hardware, and fixtures. Never write a slot or change a PIN in automated tests without explicit test-device safeguards.
 
 ### Gate 4 — additional applets and Android services
 Add OATH, FIDO2, PIV, OpenPGP, Autofill, and Credential Manager as separately tested capabilities.
