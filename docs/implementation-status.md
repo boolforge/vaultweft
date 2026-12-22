@@ -1,0 +1,43 @@
+# Implementation status
+
+This file is the source of truth for what exists. A roadmap item is not a supported feature.
+
+## Current baseline
+
+- [x] Public GitHub repository created.
+- [x] Minimal Cargo workspace and platform-independent core crate.
+- [x] Rust formatting, tests, and Clippy CI workflow.
+- [ ] Android Gradle project and reproducible Android build.
+- [ ] UniFFI Android proof-of-concept.
+- [ ] NFC IsoDep and USB Host transport prototypes.
+- [ ] KDBX compatibility proof-of-concept using an existing maintained library.
+- [ ] YubiKey OTP challenge-response interoperability tests.
+- [ ] Secret-lifetime and zeroization review.
+- [ ] OATH, FIDO2/CTAP2, PIV, and OpenPGP integrations.
+- [ ] Autofill and Credential Manager integration.
+- [ ] SAF concurrency and provider-specific write-safety tests.
+- [ ] F-Droid metadata and reproducible release verification.
+
+## Phase gates
+
+### Gate 0 — repository foundation
+Pass when formatting, workspace tests, and Clippy pass in GitHub Actions.
+
+### Gate 1 — Android/Rust boundary
+Build a minimal Android application that loads the Rust library through generated UniFFI bindings. Verify supported ABI packaging and lifecycle behavior before adding vault logic.
+
+### Gate 2 — KDBX compatibility
+Select a maintained KDBX implementation after dependency review. Test opening and saving fixtures created by KeePassXC across supported KDBX versions and KDF/cipher combinations.
+
+### Gate 3 — YubiKey transport and challenge-response
+Prototype NFC and USB transports separately. Validate APDU framing and Slot 2 behavior against official documentation and hardware test vectors. Never write a slot or change a PIN in automated tests without explicit test-device safeguards.
+
+### Gate 4 — additional applets and Android services
+Add OATH, FIDO2, PIV, OpenPGP, Autofill, and Credential Manager as separately tested capabilities.
+
+### Gate 5 — release security
+Run dependency/license audits, threat-model review, Android permission review, reproducibility checks, and independent security testing.
+
+## Rules for status updates
+
+A feature moves to implemented only when code exists, relevant tests pass, and its supported scope is documented. CI green is necessary but does not establish cryptographic correctness or hardware interoperability.
