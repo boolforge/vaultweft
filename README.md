@@ -28,6 +28,7 @@ See:
 - [Security policy](SECURITY.md)
 - [Threat model and release gates](docs/security/threat-model.md)
 - [Dependency evaluation: KDBX, UniFFI and YubiKey](docs/research/dependency-evaluation.md)
+- [Android hardware integration spike](docs/research/android-hardware-spike.md)
 
 ## Development
 
