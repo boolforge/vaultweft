@@ -1,8 +1,24 @@
 //! Vaultweft's platform-independent core.
 //!
-//! This crate intentionally starts with no third-party dependencies and no
-//! cryptographic implementation. Security capabilities are added only after
-//! selecting and validating suitable maintained libraries.
+//! KDBX parsing is delegated to the pinned upstream `keepass` engine. This
+//! crate does not implement cryptographic primitives itself.
+
+/// Upstream KeePass database representation.
+pub use keepass::Database;
+/// Upstream key container. Callers own credential collection and lifetime.
+pub use keepass::DatabaseKey;
+
+/// Parse a KeePass database from bytes using an already-constructed key.
+///
+/// This is deliberately read-only. The upstream engine's KDBX 4.1 writer is
+/// experimental and may discard fields it does not model; Vaultweft does not
+/// expose that writer until interoperability and preservation tests pass.
+pub fn parse_database(
+    bytes: &[u8],
+    key: DatabaseKey,
+) -> Result<Database, impl std::error::Error> {
+    Database::parse(bytes, key)
+}
 
 /// Current core package version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -28,7 +44,17 @@ impl VaultState {
 
 #[cfg(test)]
 mod tests {
-    use super::VaultState;
+    use super::{parse_database, DatabaseKey, VaultState};
+
+    #[test]
+    fn rejects_empty_database_without_panicking() {
+        assert!(parse_database(&[], DatabaseKey::new()).is_err());
+    }
+
+    #[test]
+    fn rejects_short_header_without_panicking() {
+        assert!(parse_database(&[0_u8; 12], DatabaseKey::new()).is_err());
+    }
 
     #[test]
     fn new_state_is_locked() {
