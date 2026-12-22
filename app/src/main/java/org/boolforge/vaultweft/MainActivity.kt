@@ -50,6 +50,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -147,6 +150,17 @@ private fun VaultweftApp() {
         revealingEntryId = null
     }
 
+    // Fail closed when the Activity leaves the foreground. This also covers
+    // screen-off and task switching; the session is never restored from state.
+    val lifecycleOwner = context as? LifecycleOwner
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) lockVault()
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
+    }
+
     fun unlockVault() {
         val document = selectedDocument ?: return
         val passwordForAttempt = masterPassword
@@ -173,6 +187,12 @@ private fun VaultweftApp() {
                 candidate = opened
                 val loadedEntries = withContext(Dispatchers.IO) {
                     opened.listEntries()
+                }
+                // A backgrounded Activity must not become unlocked when a
+                // slow native open finishes after the lifecycle lock event.
+                if (lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != true) {
+                    opened.close()
+                    return@launch
                 }
                 session = opened
                 entries = loadedEntries
