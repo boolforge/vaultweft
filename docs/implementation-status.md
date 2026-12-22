@@ -16,7 +16,7 @@ This file is the source of truth for what exists. A roadmap item is not a suppor
 - [x] KDBX 4.1 parser fixture from KeePassXC, upstream 4.1 semantic-feature suite and experimental writer round-trip tests (writer feature enabled only for test builds).
 - [x] KDBX 4.1 independent KeePassXC CLI reader test and Android ARM64 core compilation.
 - [x] KDBX 4.1 compatibility/preservation gate documented in docs/research/kdbx41-validation.md.
-- [x] Preflight KDBX 3/4 KDF resource caps before upstream key derivation and provide a size-bounded reader API; bounded GZip decompression and block-stream aggregation remain open in issue #15.
+- [x] Preflight KDBX 3/4 KDF resource caps before upstream key derivation; bound total input, header and KDF dictionary sizes; provide a size-bounded reader API; cap GZip output and authenticated HMAC block-stream aggregation. Regression tests cover KDF budget rejection, malformed/truncated headers, decompression bombs, multi-block aggregate limits and truncated block headers. Issue #15 remains open for its full adversarial/compatibility acceptance matrix and independent review.
 - [ ] Production KDBX writer approval: full compatibility matrix, unknown-field preservation, independent KeePass/KeePassXC validation, fuzzing and atomic storage.
 - [ ] YubiKey OTP challenge-response interoperability tests.
 - [ ] Secret-lifetime and zeroization review.
